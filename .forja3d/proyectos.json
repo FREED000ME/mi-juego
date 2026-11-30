@@ -1,5 +1,5 @@
 {
-  "activo": "gatito-bailarin",
+  "activo": "noche-de-animas",
   "proyectos": [
     {
       "repo": "FREED000ME/mi-juego",
@@ -13,14 +13,6 @@
       "rama": "particulas-ra",
       "tipo": "basica",
       "creado": "2026-10-29"
-    },
-    {
-      "repo": "FREED000ME/noche-de-animas",
-      "nombre": "noche-de-animas",
-      "rama": "main",
-      "tipo": "juego",
-      "genero": "supervivencia horror 3D",
-      "creado": "2026-10-30"
     },
     {
       "repo": "FREED000ME/milo-el-beagle",
@@ -53,6 +45,14 @@
       "tipo": "cine",
       "genero": "cine",
       "creado": "2026-11-12"
+    },
+    {
+      "repo": "FREED000ME/noche-de-animas",
+      "nombre": "noche-de-animas",
+      "rama": "main",
+      "tipo": "juego",
+      "genero": "supervivencia horror 3D",
+      "creado": "2026-10-30"
     }
   ]
 }
