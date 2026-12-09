@@ -1,0 +1,47 @@
+{
+ "titulo": "4 · Bajo el puente",
+ "pista": "Desliza hacia abajo para pasar debajo del bloque. Cuidado con los picos.",
+ "velocidad": 2.6,
+ "direccion": "N",
+ "capas": [
+  {
+   "filas": [
+    "...",
+    ".M.",
+    "...",
+    "...",
+    "...",
+    ".^.",
+    "...",
+    "...",
+    "..."
+   ]
+  },
+  {
+   "filas": [
+    ".A.",
+    ".A.",
+    ".A.",
+    ".A.",
+    ".A.",
+    ".A.",
+    ".A.",
+    ".=.",
+    ".=."
+   ]
+  },
+  {
+   "filas": [
+    "...",
+    "...",
+    ".#.",
+    "...",
+    "...",
+    "...",
+    "...",
+    ".a.",
+    ".P."
+   ]
+  }
+ ]
+}
