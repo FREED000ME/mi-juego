@@ -53,6 +53,13 @@
       "tipo": "juego",
       "genero": "supervivencia horror 3D",
       "creado": "2026-10-30"
+    },
+    {
+      "repo": "FREED000ME/mi-juego",
+      "nombre": "cromacorre",
+      "rama": "cromacorre",
+      "tipo": "basica",
+      "genero": "runner de puzles 3D"
     }
   ]
 }
