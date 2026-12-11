@@ -1,10 +1,11 @@
 // Cromacorre — sin iluminación, transparente, multiplica por el color de vértice
-// (estelas, partículas, brillos de objetos).
+// (estelas, partículas, brillos de objetos). _Redondo recorta un disco suave (gotas).
 Shader "Cromacorre/Brillo"
 {
     Properties
     {
         _Color ("Color", Color) = (1,1,1,1)
+        _Redondo ("Disco suave", Range(0,1)) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Mezcla destino", Float) = 10
     }
     SubShader
@@ -21,6 +22,7 @@ Shader "Cromacorre/Brillo"
             #include "UnityCG.cginc"
 
             fixed4 _Color;
+            float _Redondo;
             struct appdata { float4 vertex : POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; };
             struct v2f { float4 pos : SV_POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; };
 
@@ -33,7 +35,17 @@ Shader "Cromacorre/Brillo"
                 return o;
             }
 
-            fixed4 frag (v2f i) : SV_Target { return i.color; }
+            fixed4 frag (v2f i) : SV_Target
+            {
+                fixed4 c = i.color;
+                float d = length(i.uv - 0.5);
+                // gota con brillo: borde suave y un punto claro arriba a la izquierda
+                float disco = smoothstep(0.5, 0.38, d);
+                float brillo = smoothstep(0.16, 0.0, length(i.uv - float2(0.36, 0.64))) * 0.6;
+                c.rgb += brillo * _Redondo;
+                c.a *= lerp(1.0, disco, _Redondo);
+                return c;
+            }
             ENDCG
         }
     }

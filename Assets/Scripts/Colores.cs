@@ -14,6 +14,12 @@ namespace Cromacorre
 
         public static int Mezclar(int actual, int tinta) => actual < 0 ? tinta : (actual | tinta);
 
+        /// <summary>Complementario (símbolo !): rojo↔verde, amarillo↔morado, azul↔naranja.</summary>
+        public static int Invertir(int c) => c >= 1 && c <= 6 ? 7 ^ c : c;
+
+        /// <summary>Color del arcoíris para el comodín (esfera multicolor).</summary>
+        public static Color Arcoiris(float t) => Color.HSVToRGB(Mathf.Repeat(t, 1f), 0.75f, 1f);
+
         public static Color Tono(int c)
         {
             switch (c)

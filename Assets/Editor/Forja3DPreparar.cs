@@ -134,7 +134,7 @@ public static class Forja3DPreparar
 
     // ------------------------------------------------------------------ Materiales
 
-    struct Materiales { public Material solido, vidrio, brillo; }
+    struct Materiales { public Material solido, vidrio, brillo, cielo; }
 
     static Material MaterialAsset(string nombre, string shader)
     {
@@ -161,6 +161,7 @@ public static class Forja3DPreparar
             solido = MaterialAsset("Solido", "Cromacorre/Solido"),
             vidrio = MaterialAsset("Vidrio", "Cromacorre/Vidrio"),
             brillo = MaterialAsset("Brillo", "Cromacorre/Brillo"),
+            cielo = MaterialAsset("Cielo", "Cromacorre/Cielo"),
         };
         AssetDatabase.SaveAssets();
         return r;
@@ -175,7 +176,7 @@ public static class Forja3DPreparar
 
         var camGO = new GameObject("Camara") { tag = "MainCamera" };
         var cam = camGO.AddComponent<Camera>();
-        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.clearFlags = CameraClearFlags.Skybox;
         cam.backgroundColor = new Color(0.09f, 0.11f, 0.19f);
         camGO.AddComponent<AudioListener>();
         camGO.transform.position = new Vector3(0, 6, -8);
@@ -192,6 +193,8 @@ public static class Forja3DPreparar
         rec.solido = m.solido;
         rec.vidrio = m.vidrio;
         rec.brillo = m.brillo;
+        rec.cielo = m.cielo;
+        RenderSettings.skybox = m.cielo;
         rec.logo = AssetDatabase.LoadAssetAtPath<Texture2D>(CarpetaArte + "/logo.png");
         rec.niveles = AssetDatabase.FindAssets("t:TextAsset", new[] { CarpetaNiveles })
             .Select(AssetDatabase.GUIDToAssetPath)

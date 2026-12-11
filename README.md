@@ -39,6 +39,26 @@ Cada capa es una altura (capa 0 abajo). En cada capa la primera fila es el norte
 | `X` | cerrojo (abre con todas las llaves) | `c` | punto de control |
 | `.` | vacío | `^` | picos |
 |  |  | `e` | mancha (enemigo que patrulla) |
+|  |  | `*` | estrella (3 por nivel) |
+|  |  | `S` | rincón secreto (medalla Explorador) |
+|  |  | `o`/`O`, `q`/`Q` | parejas de portales |
+|  |  | `!` | invierte el color (complementario) |
+|  |  | `?` | invierte los controles |
+
+Bloques dinámicos (cambian con cada paso): se declaran en `"dinamicos"` con su `simbolo` y `tipo`:
+`intermitente` (`periodo`, `encendido`, `desfase`), `ciclo` (`colores`, `periodo`) o `movil` (`eje`, `amplitud`, `periodo`).
+`forma`: `cubo`, `redondo`, `hexagono`, `cilindro` o `gema` (solo cambia el aspecto). `cielo`: paleta 0–14.
+
+Los niveles se generan con `python3 tools/niveles.py` (constructor por tortuga en `tools/constructor.py`).
+
+## Modos, vistas y progreso
+
+- Menú: minimapa 3D con las 15 torres; las bloqueadas en gris. Panel previo con intentos, estrellas e ítems (2 por partida).
+- Ítems: esfera arcoíris (8 s pisando cualquier color), escudo, reloj lento, imán.
+- Vidas: 5; cada caída cuesta una; se recupera una cada 10 minutos.
+- Modo infinito: camino generado sin fin (`Generador.cs`), récord de distancia, premio cada 200 m.
+- Vistas: 3ª persona, 1ª persona, realidad virtual (visor de cartón, giroscopio) y realidad aumentada (cámara del teléfono).
+- 17 medallas, varias son huevos de pascua.
 
 ## Comprobar que un nivel tiene solución
 
@@ -46,7 +66,7 @@ Cada capa es una altura (capa 0 abajo). En cada capa la primera fila es el norte
 python3 tools/simulador.py Assets/Cromacorre/Niveles/*.json
 ```
 
-El simulador usa las mismas reglas que `Assets/Scripts/Motor.cs`: si cambias una, cambia la otra.
+Comprueba también que las 3 estrellas de cada nivel se puedan recoger. El simulador usa las mismas reglas que `Assets/Scripts/Motor.cs`: si cambias una, cambia la otra.
 
 ## Logotipo
 

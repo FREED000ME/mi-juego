@@ -95,5 +95,49 @@ namespace Cromacorre
                 return 0.25f * (Mathf.Sin(2f * Mathf.PI * f * t) + 0.4f * Mathf.Sin(4f * Mathf.PI * f * t)) * Env(t, dur);
             }), 1f);
         }
+        public void Portal()
+        {
+            const float dur = 0.5f;
+            fuente.PlayOneShot(Clip("portal", dur, t => 0.22f * Mathf.Sin(2f * Mathf.PI * (300f + 1800f * t * t) * t) * (0.6f + 0.4f * Mathf.Sin(t * 90f)) * Env(t, dur, 0.02f)), 1f);
+        }
+
+        public void Estrella()
+        {
+            const float dur = 0.6f;
+            float[] notas = { 1318.5f, 1568f, 2093f };
+            fuente.PlayOneShot(Clip("estrella", dur, t =>
+            {
+                int i = Mathf.Min(2, (int)(t / 0.09f));
+                return 0.2f * Mathf.Sin(2f * Mathf.PI * notas[i] * t) * Env(t, dur, 0.004f);
+            }), 1f);
+        }
+
+        public void Medalla()
+        {
+            const float dur = 1.2f;
+            float[] notas = { 523.25f, 659.25f, 783.99f, 1046.5f, 1318.5f };
+            fuente.PlayOneShot(Clip("medalla", dur, t =>
+            {
+                int i = Mathf.Min(4, (int)(t / 0.1f));
+                float f = notas[i];
+                return 0.18f * (Mathf.Sin(2f * Mathf.PI * f * t) + 0.5f * Mathf.Sin(2f * Mathf.PI * f * 1.5f * t)) * Env(t, dur, 0.01f);
+            }), 1f);
+        }
+
+        /// <summary>Chapoteo: ruido filtrado con caída de tono (agua).</summary>
+        public void Chapoteo()
+        {
+            const float dur = 0.7f;
+            var azar = new System.Random(11);
+            float y = 0f;
+            fuente.PlayOneShot(Clip("chapoteo", dur, t =>
+            {
+                float ruido = (float)(azar.NextDouble() * 2 - 1);
+                float corte = Mathf.Lerp(0.5f, 0.05f, t / dur);
+                y += (ruido - y) * corte;
+                float burbuja = 0.25f * Mathf.Sin(2f * Mathf.PI * (900f - 700f * t) * t) * Mathf.Exp(-t * 9f);
+                return (0.55f * y + burbuja) * Env(t, dur, 0.005f);
+            }), 1f);
+        }
     }
 }

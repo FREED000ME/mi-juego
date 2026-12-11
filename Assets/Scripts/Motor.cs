@@ -31,7 +31,7 @@ namespace Cromacorre
     /// </summary>
     public static class Motor
     {
-        public static Movimiento Paso(Mapa m, Pose s, int color, int llaves, Entrada e)
+        public static Movimiento Paso(Mapa m, Pose s, int color, int llaves, Entrada e, bool comodin = false)
         {
             var mov = new Movimiento { desde = s };
             Vector3Int p = s.p, n = s.n, f = s.f;
@@ -41,18 +41,18 @@ namespace Cromacorre
                 Vector3Int d = s.Derecha * (int)e;
                 Vector3Int lado = p + d;
                 bool bloqueLado = m.HayBloque(lado);
-                if (!bloqueLado && m.Pisable(lado - n, color))
+                if (!bloqueLado && m.Pisable(lado - n, color, comodin))
                 {
                     f = d; // gira en el suelo y sigue con el paso normal
                     mov.entradaUsada = true;
                 }
-                else if (bloqueLado && m.Pisable(lado, color))
+                else if (bloqueLado && m.Pisable(lado, color, comodin))
                 {
                     mov.tipo = TipoMovimiento.LateralConcavo; mov.entradaUsada = true;
                     mov.hasta = new Pose(p, d * -1, f);
                     return mov;
                 }
-                else if (!bloqueLado && !m.HayBloque(lado - n) && m.Pisable(p - n, color))
+                else if (!bloqueLado && !m.HayBloque(lado - n) && m.Pisable(p - n, color, comodin))
                 {
                     mov.tipo = TipoMovimiento.LateralConvexo; mov.entradaUsada = true;
                     mov.hasta = new Pose(lado - n, d, f);
@@ -62,7 +62,7 @@ namespace Cromacorre
             else if (e == Entrada.Abajo)
             {
                 Vector3Int q = p - n * 2;
-                if (!m.HayBloque(q) && m.Pisable(p - n, color))
+                if (!m.HayBloque(q) && m.Pisable(p - n, color, comodin))
                 {
                     mov.tipo = TipoMovimiento.Abajo; mov.entradaUsada = true;
                     mov.hasta = new Pose(q, n * -1, f);
@@ -74,10 +74,10 @@ namespace Cromacorre
             var ba = m.BloqueEn(a);
             if (ba != null)
             {
-                bool abre = (ba.tipo == TipoBloque.Puerta && ba.color == color) ||
+                bool abre = (ba.tipo == TipoBloque.Puerta && (comodin || ba.color == color)) ||
                             (ba.tipo == TipoBloque.Cerrojo && llaves >= m.llavesTotales);
                 if (abre) { mov.abrir = true; mov.abrirEn = a; }
-                else if (m.Pisable(a, color))
+                else if (m.Pisable(a, color, comodin))
                 {
                     mov.tipo = TipoMovimiento.Concavo;
                     mov.hasta = new Pose(p, f * -1, n);
@@ -94,7 +94,7 @@ namespace Cromacorre
             Vector3Int bajo = a - n;
             if (m.HayBloque(bajo))
             {
-                if (m.Pisable(bajo, color))
+                if (m.Pisable(bajo, color, comodin))
                 {
                     mov.tipo = TipoMovimiento.Plano;
                     mov.hasta = new Pose(a, n, f);

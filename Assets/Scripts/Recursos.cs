@@ -8,6 +8,7 @@ namespace Cromacorre
         public Material solido;
         public Material vidrio;
         public Material brillo;
+        public Material cielo;
         public Texture2D logo;
         public TextAsset[] niveles;
 
@@ -17,5 +18,6 @@ namespace Cromacorre
         public Material Solido => solido != null ? solido : new Material(Shader.Find("Cromacorre/Solido"));
         public Material Vidrio => vidrio != null ? vidrio : new Material(Shader.Find("Cromacorre/Vidrio"));
         public Material Brillo => brillo != null ? brillo : new Material(Shader.Find("Cromacorre/Brillo"));
+        public Material Cielo => cielo != null ? cielo : new Material(Shader.Find("Cromacorre/Cielo"));
     }
 }
