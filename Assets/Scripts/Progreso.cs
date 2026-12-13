@@ -28,6 +28,10 @@ namespace PedalExpress
         public float volumen = 1f;
         public int calidad = 1;
         public bool tutorial;
+        public float salud = 100f, energia = 100f;
+        public bool modoBotones, invertirGiro;
+        public float sensibilidad = 1f;
+        public bool tutorialControles;
     }
 
     /// <summary>Guardado en PlayerPrefs (JSON): dinero, compras, atuendo, misiones, medallas y logros.</summary>
@@ -92,6 +96,8 @@ namespace PedalExpress
             return antes;
         }
 
+        public const int MaxConsumible = 5;
+
         public static int Consumibles(string id)
         {
             int i = D.consumibleId.IndexOf(id);
@@ -102,7 +108,7 @@ namespace PedalExpress
         {
             int i = D.consumibleId.IndexOf(id);
             if (i < 0) { D.consumibleId.Add(id); D.consumibleN.Add(Mathf.Max(0, n)); }
-            else D.consumibleN[i] = Mathf.Clamp(D.consumibleN[i] + n, 0, 3);
+            else D.consumibleN[i] = Mathf.Clamp(D.consumibleN[i] + n, 0, MaxConsumible);
         }
 
         public static Color ColorMedalla(Medalla m)

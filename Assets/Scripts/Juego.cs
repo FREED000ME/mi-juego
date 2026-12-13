@@ -20,6 +20,13 @@ namespace PedalExpress
         public Interfaz interfaz;
         public CiudadDatos datos;
         public Camara camara;
+        public Secuencias secuencias;
+        public Ruta ruta;
+        public Animales animales;
+        public float salud = 100f, energia = 100f;
+        float timerAvisoSalud;
+        bool desmayado;
+        Lugar zonaAgua, zonaHospital;
 
         // estado
         public float agua = 500f, capacidad = 500f;
@@ -34,6 +41,9 @@ namespace PedalExpress
 
         public bool PanelAbierto => interfaz != null && interfaz.PanelAbierto;
         public float FactorAgua => agua > 0 ? (agua < capacidad * .12f ? .85f : 1f) : .55f;
+        public float FactorSalud => salud < 35f ? .78f : 1f;
+        public float FactorEnergia => energia <= 0 ? .5f : (energia < 15f ? .8f : 1f);
+        public bool Lesionado => salud < 35f;
         public float Visibilidad => tiempo != null && tiempo.EsDeNoche ? (visibilidadRopa > 0 ? 28f : 12f) : 16f;
 
         void Awake()
@@ -44,7 +54,10 @@ namespace PedalExpress
             QualitySettings.shadows = ShadowQuality.Disable;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Progreso.Cargar();
-            Controles.AutoPedal = Progreso.D.autoPedal;
+            Controles.ModoBotones = Progreso.D.modoBotones || !Controles.HaySensor;
+            Controles.InvertirGiro = Progreso.D.invertirGiro;
+            Controles.Sensibilidad = Progreso.D.sensibilidad;
+            salud = Progreso.D.salud; energia = Progreso.D.energia;
             Sonidos.Volumen = Progreso.D.volumen;
 
             var rec = Recursos.Instancia != null ? Recursos.Instancia : FindFirstObjectByType<Recursos>();
@@ -65,6 +78,9 @@ namespace PedalExpress
                 catch (System.Exception ex) { Debug.LogError("[Forja3D] Error leyendo el mapa OSM: " + ex.Message); datos = null; }
             }
             if (datos == null) datos = GeneradorCiudad.Generar();
+            // modelos de Meshy (si ya se guardaron con guardar_asset) y su dibujante por lotes
+            ModelosForja.Registrar(rec != null ? rec.modelos : null, rec != null && rec.modelo != null ? rec.modelo.shader : null);
+            gameObject.AddComponent<Instanciador>();
             var raiz = new GameObject("Ciudad").transform;
             Mundo.raiz = raiz;
             ConstructorCiudad.Construir(datos, raiz);
@@ -101,6 +117,12 @@ namespace PedalExpress
             peatones.Iniciar(datos);
             tren = new GameObject("Tren").AddComponent<Tren>();
             tren.Iniciar(datos);
+            animales = new GameObject("Animales").AddComponent<Animales>();
+            animales.Iniciar(datos);
+            ruta = gameObject.AddComponent<Ruta>();
+            ruta.Iniciar(datos);
+            secuencias = gameObject.AddComponent<Secuencias>();
+            secuencias.Iniciar(this);
             AplicarCalidad();
 
             actividades = new Actividades(this, datos);
@@ -115,12 +137,12 @@ namespace PedalExpress
                 {
                     titulo = "Pedal Express", si = "¡A rodar!", no = null,
                     texto = "Eres repartidor en bici en " + datos.nombreCiudad + ". Entrega pedidos, haz trucos, gana medallas y mejora tu equipo.\n\n" +
-                            "• Palanca izquierda: girar. Hacia abajo: frenar. (Pedaleas solo).\n" +
-                            "• SALTO: mantén para cargar, suelta para brincar.\n" +
-                            "• En el aire: GIRO, MORTAL y POSE. Suelta antes de caer y aterriza derecho.\n" +
-                            "• En el suelo, GIRO = MANUAL (caballito) para alargar el combo.\n" +
-                            "• Cae sobre barandales y bordes para hacer grind.\n" +
-                            "• Rellena agua en las estaciones azules. Las tiendas están marcadas en el mapa.\n\n" +
+                            "• Toca los pedales IZQ y DER alternando para avanzar: más ritmo, más velocidad. Los dos a la vez = frenar.\n" +
+                            "• Inclina el teléfono como volante para girar (botón CENTRAR para calibrar).\n" +
+                            "• Levanta el teléfono de golpe hacia arriba para SALTAR.\n" +
+                            "• En el aire desliza el dedo: arriba = mortal atrás, abajo = mortal adelante, lados = giro 360. Pellizca = sin manos, abre dos dedos = Superman, toca con dos dedos = barspin, mantén un dedo = can-can.\n" +
+                            "• En el suelo, desliza arriba o abajo = manual. Cae sobre barandales para hacer grind.\n" +
+                            "• Cuida tu agua, tu energía y tu salud. Abre la mochila para usar vendajes o barritas.\n\n" +
                             "Ve al marcador amarillo para tu primera misión.",
                 });
             }
@@ -182,7 +204,7 @@ namespace PedalExpress
         {
             if (a.cat == Categoria.Consumible)
             {
-                if (Progreso.Consumibles(a.id) >= 3) { Notificar("Ya llevas 3", new Color(1f, .6f, .3f)); return false; }
+                if (Progreso.Consumibles(a.id) >= Progreso.MaxConsumible) { Notificar("Tu mochila ya va llena de eso", new Color(1f, .6f, .3f)); return false; }
                 if (Progreso.D.dinero < a.precio) { Notificar("No te alcanza", new Color(1f, .35f, .3f)); Sonidos.Reproducir("error"); return false; }
                 Progreso.D.dinero -= a.precio;
                 Progreso.SumarConsumible(a.id, 1);
@@ -241,6 +263,9 @@ namespace PedalExpress
             if (id == "isotonica") { agua = capacidad; jugador.turbo = 12f; Notificar("¡Turbo isotónico!", new Color(.3f, .9f, 1f)); }
             else if (id == "agua_botella") { agua = capacidad; Notificar("Agua al máximo", new Color(.3f, .7f, 1f)); }
             else if (id == "kit_parches" && actividades.entrega != null) { actividades.entrega.condicion = Mathf.Min(100, actividades.entrega.condicion + 30); Notificar("Pedido reparado +30 %", new Color(.4f, 1f, .5f)); }
+            else if (id == "vendaje") { salud = Mathf.Min(100, salud + 30); Notificar("Te pones vendajes: +30 salud", new Color(1f, .5f, .5f)); }
+            else if (id == "botiquin") { salud = Mathf.Min(100, salud + 65); Notificar("Botiquín: +65 salud", new Color(1f, .5f, .5f)); }
+            else if (id == "barra" || id == "barra_farm") { secuencias.Comer(false, null); energia = Mathf.Min(100, energia + 35); }
             Sonidos.Reproducir("agua");
             Progreso.Guardar();
         }
@@ -250,8 +275,11 @@ namespace PedalExpress
         void Update()
         {
             float dt = Time.deltaTime;
-            Controles.Habilitado = !PanelAbierto;
+            bool enEscena = secuencias != null && secuencias.Activa;
+            Controles.Habilitado = !PanelAbierto && !enEscena;
             Controles.Actualizar();
+            if (enEscena && (Input.GetMouseButtonDown(0) || (Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))) secuencias.Saltar();
+            if (Controles.Mochila) interfaz.Abrir(Interfaz.Panel.Mochila);
             if (Controles.Pausa) interfaz.Abrir(Interfaz.Panel.Pausa);
             if (Controles.Mapa) interfaz.Abrir(Interfaz.Panel.Mapa);
             if (Controles.Telefono) interfaz.Abrir(Interfaz.Panel.Telefono);
@@ -267,26 +295,45 @@ namespace PedalExpress
             float consumo = (.8f + 2.8f * esfuerzo) * (bici != null ? bici.consumo : 1f);
             agua = Mathf.Max(0, agua - consumo * dt);
             Vector3 jp = jugador.transform.position;
-            bool rellenando = false;
+            // energía: se gasta con el ritmo de pedaleo y se recupera un poco al rodar sin pedalear
+            energia = Mathf.Clamp(energia - Controles.Cadencia * .11f * dt + (Controles.Cadencia < .5f ? .12f * dt : 0f), 0f, 100f);
+            // estaciones de agua: al detenerte junto a una, el repartidor baja a rellenar su botella
+            Lugar agua_ = null;
             foreach (var l in datos.lugares)
+                if (l.tipo == "agua" && (l.pos - jp).sqrMagnitude < 4f * 4f) { agua_ = l; break; }
+            if (agua_ != null && agua_ != zonaAgua && !enEscena && !PanelAbierto && agua < capacidad * .9f && Mathf.Abs(jugador.Velocidad) < 2.5f && jugador.EnSuelo && jugador.estado == Jugador.Estado.Normal)
             {
-                if (l.tipo != "agua") continue;
-                if ((l.pos - jp).sqrMagnitude < 3.6f * 3.6f && agua < capacidad)
-                {
-                    agua = Mathf.Min(capacidad, agua + 450f * dt);
-                    rellenando = true;
-                }
+                zonaAgua = agua_;
+                secuencias.Agua(agua_, null);
             }
+            else if (agua_ == null) zonaAgua = null;
             aguaSonido -= dt;
-            if (rellenando && aguaSonido <= 0) { aguaSonido = .45f; Sonidos.Reproducir("agua", .6f); }
+            // hospital: curarte si estás herido
+            var hosp = datos.Primero("hospital");
+            if (hosp != null && !enEscena && !PanelAbierto)
+            {
+                bool cerca = (hosp.PuntoEntrega - jp).sqrMagnitude < 6f * 6f;
+                if (cerca && zonaHospital == null && salud < 90f && Mathf.Abs(jugador.Velocidad) < 3f)
+                {
+                    zonaHospital = hosp;
+                    int costo = CostoHospital();
+                    Ofrecer(new Oferta { titulo = "Hospital General", texto = $"Salud: {salud:0}/100.\nTe pueden curar por ${costo}.", si = "Curarme", no = "Ahora no",
+                        aceptar = () => { Progreso.D.dinero = Mathf.Max(0, Progreso.D.dinero - costo); secuencias.Hospital(hosp, costo, null); } });
+                }
+                else if (!cerca) zonaHospital = null;
+            }
+            // salud
+            if (salud <= 0 && !desmayado && !enEscena) Desmayo();
+            timerAvisoSalud -= dt;
+            if (Lesionado && timerAvisoSalud <= 0) { timerAvisoSalud = 30f; Notificar("Estás lesionado: usa vendajes o ve al hospital", new Color(1f, .45f, .4f)); }
 
             // tiendas y casa
-            if (!PanelAbierto)
+            if (!PanelAbierto && !enEscena && !(actividades.entrega != null && actividades.entrega.origen != null && !actividades.entrega.recogido))
             {
                 Lugar zona = null;
                 foreach (var l in datos.lugares)
                 {
-                    bool tienda = l.tipo == "tienda_ropa" || l.tipo == "tienda_bicis" || l.tipo == "tienda_accesorios" || l.tipo == "mercado" || l.tipo == "casa";
+                    bool tienda = l.tipo == "tienda_ropa" || l.tipo == "tienda_bicis" || l.tipo == "tienda_accesorios" || l.tipo == "mercado" || l.tipo == "farmacia" || l.tipo == "casa";
                     if (!tienda) continue;
                     if ((l.pos - jp).sqrMagnitude < l.radio * l.radio) { zona = l; break; }
                 }
@@ -316,8 +363,9 @@ namespace PedalExpress
             if (Progreso.D.distancia > 50000f) DesbloquearLogro("km_50");
             if (Progreso.D.dinero >= 5000) DesbloquearLogro("rico");
 
+            ruta.Fijar(actividades.ObjetivoGPS());
             timerGuardar -= dt;
-            if (timerGuardar <= 0) { timerGuardar = 20f; Progreso.D.hora = tiempo.hora; Progreso.Guardar(); }
+            if (timerGuardar <= 0) { timerGuardar = 20f; Progreso.D.hora = tiempo.hora; Progreso.D.salud = salud; Progreso.D.energia = energia; Progreso.Guardar(); }
         }
 
         void OnApplicationPause(bool pausa) { if (pausa) { Progreso.D.hora = tiempo.hora; Progreso.Guardar(); } }
@@ -358,10 +406,36 @@ namespace PedalExpress
 
         public void DanarPaquete(float cuanto, bool directo) { actividades.DanarPaquete(cuanto); }
 
-        public void Caida(string motivo)
+        public void Caida(string motivo, float dano)
         {
-            Notificar(motivo, new Color(1f, .35f, .3f));
+            salud = Mathf.Max(0, salud - dano);
+            Notificar(motivo + $"  (-{dano:0} salud)", new Color(1f, .35f, .3f));
             DanarPaquete(20f, true);
+            actividades.RevisarComidaCaida(jugador.transform.position, jugador.Adelante * Mathf.Max(3f, jugador.Velocidad));
+        }
+
+        int CostoHospital() => Mathf.RoundToInt(20 + (100 - salud) * 1.5f);
+
+        void Desmayo()
+        {
+            desmayado = true;
+            var h = datos.Primero("hospital");
+            int costo = Mathf.Min(Progreso.D.dinero, 150);
+            Progreso.D.dinero -= costo;
+            if (actividades.entrega != null) actividades.FallarEntrega("Te desmayaste y el pedido se perdió.");
+            Notificar("Te desmayaste… despiertas en el hospital (-$" + costo + ")", new Color(1f, .4f, .4f));
+            if (h != null) { jugador.Reaparecer(h.PuntoEntrega + h.frente * 4f, h.frente); secuencias.Hospital(h, costo, () => desmayado = false); }
+            else { salud = 70; desmayado = false; }
+        }
+
+        public void ComerPedido()
+        {
+            if (actividades.entrega == null || !actividades.entrega.recogido) return;
+            secuencias.Comer(true, () =>
+            {
+                energia = Mathf.Min(100, energia + 60); salud = Mathf.Min(100, salud + 10);
+                actividades.FallarEntrega("Te comiste el pedido. No te lo van a pagar… pero estaba delicioso.");
+            });
         }
 
         public void ReaparecerEnCalle()
@@ -409,6 +483,7 @@ namespace PedalExpress
         public void Atropello()
         {
             Notificar("¡Cuidado con los peatones!", new Color(1f, .4f, .3f));
+            salud = Mathf.Max(0, salud - 6f);
             DanarPaquete(5f, true);
             SubirBuscado();
         }

@@ -475,15 +475,14 @@ namespace PedalExpress
             if (m.noche && !juego.tiempo.EsDeNoche) { juego.tiempo.hora = 21f; juego.tiempo.Aplicar(); }
             var e = new Entrega
             {
-                titulo = m.nombre, id = "mision_" + i, origen = ori, destinos = ds, recogido = true, mision = i,
+                titulo = m.nombre, id = "mision_" + i, origen = ori, destinos = ds, recogido = false, mision = i,
                 fragil = m.fragil, noche = m.noche, tren = m.tren, persecucion = m.persecucion, paga = m.paga,
             };
             e.limite = e.restante = CalcularTiempo(ori.pos, ds, m.factor);
             entrega = e;
             juego.HoraPico = m.horaPico;
             Sonidos.Reproducir("moneda", .6f);
-            if (m.tren) EmpezarCarrera(ori, ds[0], null);
-            if (m.persecucion) juego.trafico.PersecucionForzada("deportivo");
+            // el tren y la persecución arrancan al recoger el pedido (AlRecoger)
         }
 
         float CalcularTiempo(Vector3 desde, List<Lugar> ds, float factor)
@@ -528,34 +527,83 @@ namespace PedalExpress
             juego.Notificar("Pedido cancelado", new Color(1f, .5f, .3f));
         }
 
+        bool enEscena;
+
         void ActualizarEntrega(float dt, Vector3 jp, float v)
         {
             var e = entrega;
+            var sec = juego.secuencias;
+            if (enEscena || sec.Activa) return;
             if (!e.recogido)
             {
-                if ((e.origen.PuntoEntrega - jp).magnitude < 4.5f && v < 8f)
+                if ((e.origen.PuntoEntrega - jp).magnitude < 4.5f && v < 8f && juego.jugador.EnSuelo && juego.jugador.estado == Jugador.Estado.Normal)
                 {
-                    e.recogido = true;
-                    Sonidos.Reproducir("moneda", .7f);
-                    juego.Notificar("¡Pedido recogido! Llévalo a " + e.Destino.nombre, new Color(.3f, 1f, .5f));
+                    enEscena = true;
+                    sec.Recoger(e.origen, () => { enEscena = false; AlRecoger(e); });
                 }
                 return;
             }
             if (!carrera) e.restante -= dt;
             Vector3 obj = e.Destino.PuntoEntrega;
             bool llego = (new Vector2(obj.x - jp.x, obj.z - jp.z)).magnitude < 4.5f && Mathf.Abs(obj.y - jp.y) < 2.5f && v < 9f
-                         && juego.jugador.estado != Jugador.Estado.Caido;
+                         && juego.jugador.estado == Jugador.Estado.Normal && juego.jugador.EnSuelo;
             if (llego)
             {
-                e.idx++;
-                Sonidos.Reproducir("moneda", 1f);
-                if (e.idx < e.destinos.Count) { juego.Notificar($"Parada {e.idx} de {e.destinos.Count} lista. ¡Siguiente!", new Color(.3f, 1f, .5f)); return; }
-                if (carrera) TerminarCarrera(true, (carreraMeta - juego.tren.CabezaS) * carreraSentido / Mathf.Max(1f, juego.tren.velocidad));
-                Completar(true, "");
+                float ventaja = carrera ? (carreraMeta - juego.tren.CabezaS) * carreraSentido / Mathf.Max(1f, juego.tren.velocidad) : 0;
+                if (carrera) TerminarCarrera(true, ventaja);
+                enEscena = true;
+                var destino = e.Destino;
+                sec.Entregar(destino, () =>
+                {
+                    enEscena = false;
+                    if (entrega != e) return;
+                    e.idx++;
+                    if (e.idx < e.destinos.Count) { juego.Notificar($"Parada {e.idx} de {e.destinos.Count} lista. ¡Siguiente!", new Color(.3f, 1f, .5f)); return; }
+                    Completar(true, "");
+                });
                 return;
             }
             if (e.restante <= 0) Completar(false, "Se acabó el tiempo.");
-            else if (e.condicion <= 0) Completar(false, "El pedido quedó destrozado.");
+            else if (e.condicion <= 0) Completar(false, "Se cayó la comida. No te lo van a pagar.");
+        }
+
+        void AlRecoger(Entrega e)
+        {
+            if (entrega != e) return;
+            e.recogido = true;
+            e.restante = e.limite;
+            Sonidos.Reproducir("moneda", .7f);
+            juego.Notificar("¡Pedido en la mochila! Sigue la ruta del GPS hasta " + e.Destino.nombre, new Color(.3f, 1f, .5f));
+            if (e.tren) EmpezarCarrera(e.origen, e.destinos[0], null);
+            if (e.persecucion) juego.trafico.PersecucionForzada("deportivo");
+        }
+
+        bool comidaTirada;
+
+        /// <summary>Tras una caída: si el pedido quedó destrozado, la comida sale volando de la mochila.</summary>
+        public void RevisarComidaCaida(Vector3 pos, Vector3 impulso)
+        {
+            if (entrega == null || !entrega.recogido || entrega.condicion > 0 || comidaTirada) return;
+            comidaTirada = true;
+            juego.secuencias.ComidaCaida(pos, impulso);
+            juego.Notificar("¡Se cayó toda la comida!", new Color(1f, .35f, .3f));
+            Completar(false, "Se cayó la comida. No te lo van a pagar.");
+        }
+
+        public void FallarEntrega(string motivo) { if (entrega != null) Completar(false, motivo); }
+
+        /// <summary>A dónde apunta el GPS ahora mismo.</summary>
+        public Vector3? ObjetivoGPS()
+        {
+            if (entrega != null) return entrega.Objetivo;
+            if (activo != null)
+            {
+                if (activo.tipo == TipoDesafio.Contrarreloj) return activo.ruta[checkpoint];
+                if (activo.tipo == TipoDesafio.Puntos) return activo.lugar.pos;
+            }
+            if (carrera && carreraDestino != null) return carreraDestino.pos;
+            var om = OrigenMision();
+            return om != null ? om.PuntoEntrega : (Vector3?)null;
         }
 
         public void DanarPaquete(float cuanto)
@@ -568,6 +616,8 @@ namespace PedalExpress
         {
             var e = entrega;
             entrega = null;
+            comidaTirada = false;
+            if (e == null) return;
             juego.HoraPico = false;
             var r = new Resultado { exito = exito };
             if (!exito)

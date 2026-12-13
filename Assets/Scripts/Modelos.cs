@@ -281,6 +281,21 @@ namespace PedalExpress
             v.largo = L; v.ancho = Wd; v.alto = H; v.radioRueda = rr;
             float z0 = -L * .5f, z1 = L * .5f, w = Wd * .5f, piso = rr * .75f;
 
+            // modelo de Meshy (uno por familia, reescalado y pintado)
+            string meshy = ModeloVehiculo(tipo);
+            if (meshy != null && ModelosForja.Tiene(meshy))
+            {
+                Color tinte = tipo == "taxi" ? new Color(1f, .82f, .15f) : (tipo == "policia" || tipo == "ambulancia" || tipo == "bomberos" || tipo == "escolar" ? Color.white : color);
+                var go = ModelosForja.Objeto(meshy, raiz, L, false, tinte, true);
+                if (go != null)
+                {
+                    go.transform.localPosition = new Vector3(0, 0, 0);
+                    if (tipo == "deportivo") go.transform.localScale = new Vector3(1.02f, .82f, 1f);
+                    Sirenas(v, tipo, H, z1, capo, raiz);
+                    return v;
+                }
+            }
+
             // carrocería baja con frente afilado
             m.Hexaedro(new[]
             {
@@ -395,7 +410,28 @@ namespace PedalExpress
                     v.ruedas.Add(Pieza(mr, "Rueda", raiz, new Vector3((w - .18f) * lado, rr, z)).transform);
                 }
 
-            // sirenas
+            Sirenas(v, tipo, H, z1, capo, raiz);
+            return v;
+        }
+
+        static string ModeloVehiculo(string tipo)
+        {
+            switch (tipo)
+            {
+                case "sedan": case "taxi": case "deportivo": case "compacto": return "auto-sedan";
+                case "suv": return "auto-suv";
+                case "pickup": return "auto-pickup";
+                case "policia": return "patrulla";
+                case "ambulancia": return "ambulancia";
+                case "bomberos": return "bomberos";
+                case "escolar": return "autobus-escolar";
+                default: return null;
+            }
+        }
+
+        static void Sirenas(VehiculoVisual v, string tipo, float H, float z1, float capo, Transform raiz)
+        {
+            bool caja = tipo == "ambulancia" || tipo == "bomberos";
             if (tipo == "policia" || tipo == "ambulancia" || tipo == "bomberos")
             {
                 float yS = (caja ? H : H) + .12f;
@@ -415,7 +451,6 @@ namespace PedalExpress
                     Pieza(mbase, "BaseSirena", raiz, new Vector3(.32f * lado, yS - .1f, zS));
                 }
             }
-            return v;
         }
 
         // ------------------------------------------------------------------ peatones

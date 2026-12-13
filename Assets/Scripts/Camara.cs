@@ -11,6 +11,18 @@ namespace PedalExpress
         Vector3 adelanteSuave = Vector3.forward;
         float distActual;
         public bool vistaMapa;
+        public bool cine;
+        Vector3 focoCine;
+        float anguloCine;
+
+        /// <summary>Cámara de escena: gira despacio alrededor del punto donde pasa la acción.</summary>
+        public void Cine(Vector3 foco)
+        {
+            cine = true;
+            focoCine = foco;
+            Vector3 d = transform.position - foco; d.y = 0;
+            anguloCine = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+        }
 
         void LateUpdate()
         {
@@ -21,6 +33,17 @@ namespace PedalExpress
             if (objetivo.estado == Jugador.Estado.Caido) adelante = adelanteSuave;
             adelanteSuave = Vector3.Slerp(adelanteSuave, adelante, (objetivo.EnSuelo ? 4f : 1.5f) * dt).normalized;
 
+            if (cine)
+            {
+                anguloCine += 9f * dt;
+                Vector3 off = Quaternion.Euler(0, anguloCine, 0) * new Vector3(0, 0, 6.5f) + Vector3.up * 2.6f;
+                Vector3 meta = focoCine + off;
+                if (Physics.SphereCast(focoCine, .3f, off.normalized, out RaycastHit hc, off.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    meta = focoCine + off.normalized * Mathf.Max(1.5f, hc.distance - .2f);
+                transform.position = Vector3.SmoothDamp(transform.position, meta, ref vel, .35f, Mathf.Infinity, dt);
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(focoCine - transform.position), 5f * dt);
+                return;
+            }
             if (vistaMapa)
             {
                 transform.position = Vector3.Lerp(transform.position, p + Vector3.up * 140f - adelanteSuave * 30f, 3f * dt);

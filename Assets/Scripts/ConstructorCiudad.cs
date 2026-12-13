@@ -246,8 +246,17 @@ namespace PedalExpress
             T(p).opaco.Caja(Matrix4x4.TRS(p, WR(rotY), tam * mEsc), col, Tipo.Neon);
         }
 
+        static bool M(string n) => Instanciador.Inst != null && Instanciador.Disponible(n);
+
         static void Arbol(Vector3 p, float esc = 1f)
         {
+            if (M("arbol"))
+            {
+                Color hoja = Color.HSVToRGB(R(.18f, .32f), R(.0f, .35f), R(.85f, 1.1f));
+                Instanciador.Inst.AgregarProporcional("arbol", p, Quaternion.Euler(0, R(0, 360), 0), R(4.5f, 7.5f) * esc, true, hoja);
+                Colisionador(p + Vector3.up * 1.5f, new Vector3(.4f, 3f, .4f) * esc, Quaternion.identity);
+                return;
+            }
             var t = T(p).opaco;
             float alto = R(3.2f, 4.5f) * esc;
             t.Cilindro(Matrix4x4.TRS(p + Vector3.up * alto * .35f, Quaternion.identity, new Vector3(.35f, alto * .7f, .35f) * esc), 6, new Color(.38f, .26f, .17f));
@@ -261,6 +270,14 @@ namespace PedalExpress
         {
             var t = T(p).opaco;
             Vector3 F(Vector3 l) => p + rot * l;
+            if (M("banca"))
+            {
+                Color[] tonos = { Color.white, new Color(.75f, .55f, .35f), new Color(.45f, .7f, .5f), new Color(.5f, .65f, .9f), new Color(.95f, .6f, .4f) };
+                Instanciador.Inst.AgregarProporcional("banca", p, rot, 2.2f, false, tonos[rnd.Next(tonos.Length)], true);
+                Colisionador(F(new Vector3(0, .25f, 0)), new Vector3(2.2f, .5f, .6f), rot);
+                RielMundo(F(new Vector3(-1.1f, .52f, -.28f)), F(new Vector3(1.1f, .52f, -.28f)), false);
+                return;
+            }
             t.Caja(Matrix4x4.TRS(F(new Vector3(0, .45f, 0)), rot, new Vector3(2.2f, .12f, .6f)), Madera);
             t.Caja(Matrix4x4.TRS(F(new Vector3(0, .8f, .28f)), rot, new Vector3(2.2f, .5f, .08f)), Madera);
             t.Caja(Matrix4x4.TRS(F(new Vector3(-.95f, .22f, 0)), rot, new Vector3(.1f, .45f, .55f)), Metal);
@@ -273,6 +290,15 @@ namespace PedalExpress
         {
             var t = T(p).opaco;
             Vector3 cab = p + Vector3.up * 6.2f + haciaCalle * 1.6f;
+            if (M("farol"))
+            {
+                Instanciador.Inst.AgregarProporcional("farol", p, Quaternion.LookRotation(haciaCalle), 6.4f, true, Color.white);
+                t.Caja(Matrix4x4.TRS(cab - Vector3.up * .12f, Quaternion.LookRotation(haciaCalle), new Vector3(.3f, .06f, .6f)), new Color(1f, .9f, .7f), Tipo.Lampara);
+                CharcoLuz(new Vector3(cab.x, 0, cab.z), 5.5f, new Color(1f, .78f, .45f, 1f) * .55f);
+                Colisionador(p + Vector3.up * 1.5f, new Vector3(.25f, 3f, .25f), Quaternion.identity);
+                Mundo.lamparas.Add(cab);
+                return;
+            }
             t.Tubo(p, p + Vector3.up * 6.4f, .09f, new Color(.25f, .27f, .3f), 6);
             t.Tubo(p + Vector3.up * 6.3f, cab, .06f, new Color(.25f, .27f, .3f), 5);
             t.Caja(Matrix4x4.TRS(cab - Vector3.up * .12f, Quaternion.LookRotation(haciaCalle), new Vector3(.4f, .15f, .9f)), new Color(1f, .9f, .7f), Tipo.Lampara);
@@ -392,6 +418,32 @@ namespace PedalExpress
                 var t = T(c);
                 float semilla = R(0, 100);
                 Color techo = Color.Lerp(e.color, new Color(.3f, .3f, .32f), .5f);
+                string modelo = ModeloEdificio(e);
+                if (modelo != null && e.planta.Count == 4)
+                {
+                    // modelo de Meshy reescalado a la planta y pintado con el color del edificio
+                    Vector2 a0 = e.planta[0], a1 = e.planta[1], a3 = e.planta[3];
+                    float ancho = (a1 - a0).magnitude, fondo = (a3 - a0).magnitude;
+                    Vector3 eje = new Vector3(a1.x - a0.x, 0, a1.y - a0.y).normalized;
+                    Quaternion rot = Quaternion.LookRotation(Vector3.Cross(eje, Vector3.up));
+                    if (datos.PuntoCercano(c, out Vector3 calle, out _, out _))
+                    {
+                        Vector3 haciaCalle = calle - c; haciaCalle.y = 0;
+                        // de las 4 orientaciones posibles, la que más mira a la calle
+                        Quaternion mejor = rot; float md = -2;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            Quaternion q = rot * Quaternion.Euler(0, 90 * k, 0);
+                            float dd = Vector3.Dot(q * Vector3.forward, haciaCalle.normalized);
+                            if (dd > md) { md = dd; mejor = q; }
+                        }
+                        if (Mathf.Abs(Vector3.Dot(mejor * Vector3.forward, eje)) > .5f) { float x = ancho; ancho = fondo; fondo = x; }
+                        rot = mejor;
+                    }
+                    Instanciador.Inst.Agregar(modelo, c, rot, new Vector3(ancho, e.alto, fondo), Color.Lerp(e.color, Color.white, .25f));
+                    t.colision.Extruir(e.planta, 0, e.alto, Color.white, Color.white, Tipo.Liso, 0);
+                    continue;
+                }
                 t.opaco.Extruir(e.planta, 0, e.alto, e.color, techo, e.alto > 4 ? Tipo.Fachada : Tipo.Liso, semilla);
                 t.colision.Extruir(e.planta, 0, e.alto, Color.white, Color.white, Tipo.Liso, 0);
                 // planta baja más oscura (zócalo)
@@ -405,6 +457,14 @@ namespace PedalExpress
                 if (e.alto > 45) // luz de aviso roja en torres
                     T(c).brillo.Caja(new Vector3(c.x, e.alto + 1.5f, c.z), new Vector3(.5f, .5f, .5f), new Color(1f, .1f, .1f));
             }
+        }
+
+        static string ModeloEdificio(Edificio e)
+        {
+            if (e.tipo == "casa" || e.tipo == "house" || e.tipo == "detached") return M("casa") ? "casa" : null;
+            if (e.tipo == "local" || e.tipo == "retail") return M("local") ? "local" : null;
+            if ((e.tipo == "oficina" || e.tipo == "apartments" || e.tipo == "commercial") && e.alto <= 40f) return M("edificio") ? "edificio" : null;
+            return null;
         }
 
         static List<Vector2> Inflar(List<Vector2> p, float d)
@@ -569,7 +629,12 @@ namespace PedalExpress
                             // rampa de banqueta (kicker) en dirección de la calle
                             Vector3 p = medio;
                             Quaternion q = Quaternion.LookRotation(P(.5) ? dir : -dir);
-                            T(p).opaco.Cuna(Matrix4x4.TRS(p, q, new Vector3(1.8f, .7f, 2.2f)), ConcretoOsc, Rampa);
+                            if (M("rampa"))
+                            {
+                                var cr = ModelosForja.Combinada("rampa");
+                                Instanciador.Inst.Agregar("rampa", p, q * ModelosForja.OrientarRampa(cr), OrdenRampa(cr, new Vector3(1.8f, .7f, 2.2f)), Color.HSVToRGB(R(0, 1), R(0, .3f), 1f));
+                            }
+                            else T(p).opaco.Cuna(Matrix4x4.TRS(p, q, new Vector3(1.8f, .7f, 2.2f)), ConcretoOsc, Rampa);
                             var go = new GameObject("kicker");
                             go.transform.SetParent(colisiones, false);
                             go.transform.SetPositionAndRotation(p, q);
@@ -591,6 +656,9 @@ namespace PedalExpress
                 }
             }
         }
+
+        /// <summary>Tamaño por eje para una rampa de Meshy ya girada (su largo original puede estar en X).</summary>
+        static Vector3 OrdenRampa(ModelosForja.Malla3D c, Vector3 tam) => c.tam.x > c.tam.z ? new Vector3(tam.z, tam.y, tam.x) : tam;
 
         static void Hidrante(Vector3 p)
         {
@@ -753,7 +821,16 @@ namespace PedalExpress
                 {
                     if (k == 0 || k == -2) continue; // entradas
                     Vector3 c = Quaternion.Euler(0, 90 * lado, 0) * new Vector3(k * 9, 1.1f, -33);
-                    B(c, new Vector3(8.5f, 2.2f, .15f), new Color(.85f, .55f, .15f), true, Tipo.Liso, 90 * lado);
+                    if (M("valla-obra"))
+                    {
+                        for (int q = -2; q <= 2; q++)
+                        {
+                            Vector3 cq = Quaternion.Euler(0, 90 * lado, 0) * new Vector3(k * 9 + q * 1.7f, 0, -33);
+                            Instanciador.Inst.AgregarProporcional("valla-obra", W(cq), WR(90 * lado), 1.7f * mEsc, false, Color.white, false);
+                        }
+                        Colisionador(W(c), new Vector3(8.5f, 2.2f, .3f) * mEsc, WR(90 * lado));
+                    }
+                    else B(c, new Vector3(8.5f, 2.2f, .15f), new Color(.85f, .55f, .15f), true, Tipo.Liso, 90 * lado);
                 }
             // montículos de tierra (rampa y bajada)
             Rampa_(new Vector3(-14, 0, -10), 6, 6, 2.2f, 0, Tierra * 1.1f);
@@ -807,8 +884,12 @@ namespace PedalExpress
             B(new Vector3(0, .1f, 0), new Vector3(semi * 2, .04f, 4), new Color(.75f, .7f, .6f), false);
             // fuente central
             Vector3 c = W(Vector3.zero);
-            T(c).opaco.Cilindro(Matrix4x4.TRS(c + Vector3.up * .35f, Quaternion.identity, new Vector3(7, .7f, 7)), 12, Concreto);
-            T(c).brillo.Cilindro(Matrix4x4.TRS(c + Vector3.up * .72f, Quaternion.identity, new Vector3(6.2f, .04f, 6.2f)), 12, new Color(.1f, .35f, .6f));
+            if (M("fuente")) Instanciador.Inst.AgregarProporcional("fuente", c, Quaternion.identity, 7f, false, Color.white);
+            else
+            {
+                T(c).opaco.Cilindro(Matrix4x4.TRS(c + Vector3.up * .35f, Quaternion.identity, new Vector3(7, .7f, 7)), 12, Concreto);
+                T(c).brillo.Cilindro(Matrix4x4.TRS(c + Vector3.up * .72f, Quaternion.identity, new Vector3(6.2f, .04f, 6.2f)), 12, new Color(.1f, .35f, .6f));
+            }
             Colisionador(c + Vector3.up * .35f, new Vector3(5, .7f, 5), mRot);
             RielMundo(c + new Vector3(-3.4f, .72f, 0), c + new Vector3(0, .72f, 3.4f), false);
             for (int k = 0; k < 18; k++)
@@ -899,8 +980,16 @@ namespace PedalExpress
 
         static void Agua(Lugar l)
         {
-            B(new Vector3(0, 1, 0), new Vector3(1.2f, 2, .8f), new Color(.15f, .45f, .85f));
-            B(new Vector3(0, 1.4f, -.42f), new Vector3(.8f, .6f, .05f), new Color(.6f, .85f, 1f), false);
+            if (M("estacion-agua"))
+            {
+                Instanciador.Inst.AgregarProporcional("estacion-agua", W(Vector3.zero), Quaternion.LookRotation(l.frente), 1.9f, true, Color.white);
+                Colisionador(W(new Vector3(0, 1, 0)), new Vector3(1.1f, 2, .8f), mRot);
+            }
+            else
+            {
+                B(new Vector3(0, 1, 0), new Vector3(1.2f, 2, .8f), new Color(.15f, .45f, .85f));
+                B(new Vector3(0, 1.4f, -.42f), new Vector3(.8f, .6f, .05f), new Color(.6f, .85f, 1f), false);
+            }
             Letrero(new Vector3(0, 2.6f, 0), new Vector3(.5f, .7f, .5f), new Color(.2f, .7f, 1f));
             CharcoLuz(W(new Vector3(0, 0, -1)), 2.5f, new Color(.2f, .5f, 1f) * .5f);
         }

@@ -102,9 +102,14 @@ namespace PedalExpress
             A(new Articulo { id = "timbre", nombre = "Timbre cromado", cat = Categoria.Accesorio, tienda = ACC, precio = 40, desc = "¡Ring ring! Los peatones se apartan antes." });
 
             // ------------------------------------------------------------ consumibles
-            A(new Articulo { id = "isotonica", nombre = "Bebida isotónica", cat = Categoria.Consumible, tienda = MERC, precio = 45, desc = "Rellena tu agua y da 12 s de turbo. Llevas hasta 3." });
-            A(new Articulo { id = "agua_botella", nombre = "Botella de agua", cat = Categoria.Consumible, tienda = MERC, precio = 15, desc = "Rellena tu agua al instante. Llevas hasta 3." });
-            A(new Articulo { id = "kit_parches", nombre = "Kit de reparación", cat = Categoria.Consumible, tienda = MERC, precio = 60, desc = "Recupera 30 % del estado del pedido. Llevas hasta 3." });
+            A(new Articulo { id = "isotonica", nombre = "Bebida isotónica", cat = Categoria.Consumible, tienda = MERC, precio = 45, desc = "Rellena tu agua y da 12 s de turbo. Llevas hasta 5." });
+            A(new Articulo { id = "agua_botella", nombre = "Botella de agua", cat = Categoria.Consumible, tienda = MERC, precio = 15, desc = "Rellena tu agua al instante. Llevas hasta 5." });
+            A(new Articulo { id = "kit_parches", nombre = "Kit de reparación", cat = Categoria.Consumible, tienda = MERC, precio = 60, desc = "Recupera 30 % del estado del pedido. Llevas hasta 5." });
+            A(new Articulo { id = "barra", nombre = "Barrita energética", cat = Categoria.Consumible, tienda = MERC, precio = 20, desc = "+35 de energía para pedalear. Llevas hasta 5." });
+            const string FARM = "farmacia";
+            A(new Articulo { id = "vendaje", nombre = "Vendajes", cat = Categoria.Consumible, tienda = FARM, precio = 35, desc = "Curan raspones: +30 de salud. Llevas hasta 5." });
+            A(new Articulo { id = "botiquin", nombre = "Botiquín", cat = Categoria.Consumible, tienda = FARM, precio = 90, desc = "Cura heridas serias: +65 de salud. Llevas hasta 5." });
+            A(new Articulo { id = "barra_farm", nombre = "Barrita de proteína", cat = Categoria.Consumible, tienda = FARM, precio = 25, desc = "+35 de energía. Llevas hasta 5." });
         }
 
         public static Articulo Buscar(string id)

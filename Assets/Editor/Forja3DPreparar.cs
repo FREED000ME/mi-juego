@@ -132,6 +132,7 @@ public static class Forja3DPreparar
         var brilloNoche = Mat("BrilloNoche", "PedalExpress/Brillo");
         brilloNoche.SetFloat("_SoloNoche", 1f);
         var cielo = Mat("Cielo", "PedalExpress/Cielo");
+        var matModelo = Mat("Modelo", "PedalExpress/Modelo");
         AssetDatabase.SaveAssets();
 
         var escena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -149,7 +150,7 @@ public static class Forja3DPreparar
 
         var go = new GameObject("Juego");
         var rec = go.AddComponent<Recursos>();
-        rec.ciudad = ciudad; rec.brillo = brillo; rec.brilloNoche = brilloNoche; rec.cielo = cielo; rec.sol = sol;
+        rec.ciudad = ciudad; rec.brillo = brillo; rec.brilloNoche = brilloNoche; rec.cielo = cielo; rec.sol = sol; rec.modelo = matModelo;
         RenderSettings.skybox = cielo;
         RenderSettings.fog = true; // para que la compilación conserve las variantes de niebla
         RenderSettings.fogMode = FogMode.ExponentialSquared;
@@ -169,6 +170,7 @@ public static class Forja3DPreparar
             }
             else Debug.Log("[Forja3D] Sin mapa OSM: ciudad procedural.");
         }
+        rec.modelos = ModelosForjaEditor.Recolectar();
         go.AddComponent<Juego>();
 
         EditorSceneManager.SaveScene(escena, Escena);

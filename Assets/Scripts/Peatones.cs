@@ -7,6 +7,7 @@ namespace PedalExpress
     public class Peaton : MonoBehaviour
     {
         public PersonaVisual vis;
+        public Actor actor;   // modelo de Meshy (si existe)
         CiudadDatos d;
         Arista arista; int desde; float s, lado, velocidad;
         float esquive, esquiveObjetivo, caido, fase;
@@ -57,7 +58,8 @@ namespace PedalExpress
             if (caido > 0)
             {
                 caido -= dt;
-                vis.raiz.localRotation = Quaternion.Slerp(vis.raiz.localRotation, caido > .8f ? Quaternion.Euler(-85, 0, 0) : Quaternion.identity, 8f * dt);
+                Transform cuerpo = actor != null ? actor.transform : vis.raiz;
+                cuerpo.localRotation = Quaternion.Slerp(cuerpo.localRotation, caido > .8f ? Quaternion.Euler(-85, 0, 0) : Quaternion.identity, 8f * dt);
                 return;
             }
             esquiveObjetivo = Mathf.MoveTowards(esquiveObjetivo, 0, .5f * dt);
@@ -76,6 +78,7 @@ namespace PedalExpress
                 else { arista = sig; desde = nodo; s = 0; }
             }
             Colocar(dt);
+            if (actor != null) { actor.Hacer("caminar"); return; }
             fase += dt * velocidad * 3.2f;
             float a = Mathf.Sin(fase) * 28f;
             vis.piernaI.localRotation = Quaternion.Euler(a, 0, 0);
@@ -91,6 +94,7 @@ namespace PedalExpress
         public enum Modo { Guardia, Persigue, Regresa }
         public Modo modo = Modo.Guardia;
         public PerroVisual vis;
+        public Actor actor;
         public Vector3 casa;
         public float tiempo;
         float espera, fase, ladrido, velocidad;
@@ -110,7 +114,8 @@ namespace PedalExpress
                 case Modo.Guardia:
                     velocidad = 0;
                     fase += dt * 2f;
-                    vis.cola.localRotation = Quaternion.Euler(-140, Mathf.Sin(fase * 4f) * 30f, 0);
+                    if (actor != null) actor.Hacer("cola");
+                    else vis.cola.localRotation = Quaternion.Euler(-140, Mathf.Sin(fase * 4f) * 30f, 0);
                     if (dist < 12f && j.Velocidad > 1.5f && espera <= 0 && j.estado != Jugador.Estado.Caido && jp.y < 2f)
                     {
                         modo = Modo.Persigue; tiempo = 0;
@@ -144,6 +149,12 @@ namespace PedalExpress
                     MoverHacia(casa, dt);
                     if (Vector3.Distance(transform.position, casa) < .6f) modo = Modo.Guardia;
                     break;
+            }
+            if (actor != null)
+            {
+                if (modo == Modo.Persigue) actor.Hacer("galopar");
+                else if (modo == Modo.Regresa) actor.Hacer("trotar");
+                return;
             }
             // patas
             fase += dt * velocidad * 2.2f;
@@ -240,7 +251,9 @@ namespace PedalExpress
                     go.transform.position = l.pos + Vector3.up * .13f;
                     pr = go.AddComponent<Perro>();
                     float esc = Random.Range(.8f, 1.25f);
-                    pr.vis = Modelos.Perro(Pelaje[Mathf.Abs(l.id.GetHashCode()) % Pelaje.Length], esc, go.transform);
+                    if (ModelosForja.Tiene("perro-calle"))
+                        pr.actor = Actor.Crear("perro-calle", go.transform, .55f * esc, Color.HSVToRGB(Random.Range(.05f, .12f), Random.Range(0f, .4f), Random.Range(.7f, 1f)), Color.white, true);
+                    else pr.vis = Modelos.Perro(Pelaje[Mathf.Abs(l.id.GetHashCode()) % Pelaje.Length], esc, go.transform);
                     pr.casa = go.transform.position;
                     perros[l] = pr;
                 }
@@ -265,6 +278,17 @@ namespace PedalExpress
                 var go = new GameObject("Peaton");
                 go.transform.SetParent(transform, false);
                 var pe = go.AddComponent<Peaton>();
+                string[] humanos = { "clienta", "senor-mayor", "oficinista", "maestra" };
+                string h = humanos[Random.Range(0, humanos.Length)];
+                int conMeshy = 0;
+                foreach (var x in Lista) if (x != null && x.actor != null) conMeshy++;
+                if (conMeshy < 8 && ModelosForja.Tiene(h))
+                {
+                    pe.actor = Actor.Crear(h, go.transform, Random.Range(1.62f, 1.8f), Color.HSVToRGB(Random.value, Random.Range(0f, .35f), 1f), Color.white);
+                    pe.Iniciar(d, e, Random.value < .5f ? e.a : e.b, f, Random.value < .5f ? -1f : 1f);
+                    Lista.Add(pe);
+                    return;
+                }
                 bool nino = escuela != null && (escuela.pos - p).magnitude < 120f && Random.value < .5f;
                 pe.vis = Modelos.Persona(Ropa[Random.Range(0, Ropa.Length)], Ropa[Random.Range(0, Ropa.Length)] * .6f,
                     Catalogo.TonosPiel[Random.Range(0, Catalogo.TonosPiel.Length)], new Color(.1f, .07f, .05f) * Random.Range(1f, 4f),

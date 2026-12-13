@@ -6,7 +6,7 @@ namespace PedalExpress
     /// <summary>HUD, controles en pantalla, minimapa y todos los menús (pausa, tiendas, casa, teléfono, medallas, logros).</summary>
     public class Interfaz : MonoBehaviour
     {
-        public enum Panel { Ninguno, Pausa, Mapa, Telefono, Tienda, Casa, Oferta, Resultado, Misiones, Desafios, Logros, Ajustes }
+        public enum Panel { Ninguno, Pausa, Mapa, Telefono, Tienda, Casa, Oferta, Resultado, Misiones, Desafios, Logros, Ajustes, Mochila }
 
         Juego juego;
         Panel panel = Panel.Ninguno;
@@ -236,8 +236,10 @@ namespace PedalExpress
             W = Screen.width / esc; H = 720f;
             if (juego == null || juego.jugador == null) return;
 
-            if (!PanelAbierto) Controles_();
+            bool escena = juego.secuencias != null && juego.secuencias.Activa;
+            if (!PanelAbierto && !escena) Controles_();
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(esc, esc, 1));
+            if (escena) { Escena(); GUI.matrix = Matrix4x4.identity; return; }
             Hud();
             switch (panel)
             {
@@ -252,6 +254,7 @@ namespace PedalExpress
                 case Panel.Desafios: Desafios(); break;
                 case Panel.Logros: Logros_(); break;
                 case Panel.Ajustes: Ajustes(); break;
+                case Panel.Mochila: Mochila(); break;
             }
             GUI.matrix = Matrix4x4.identity;
         }
@@ -284,16 +287,23 @@ namespace PedalExpress
             var act = juego.actividades;
 
             // dinero, agua, búsqueda
-            Caja(new Rect(10, 10, 300, 112), new Color(0, 0, 0, .35f));
+            Caja(new Rect(10, 10, 300, 124), new Color(0, 0, 0, .35f));
             Texto(new Rect(22, 14, 280, 40), "$ " + dineroMostrado.ToString("N0"), sGrande, dineroAnim > 0 ? new Color(.5f, 1f, .5f) : Color.white);
             float fa = juego.agua / Mathf.Max(1, juego.capacidad);
             Texto(new Rect(22, 54, 280, 24), $"Agua {juego.agua:0} / {juego.capacidad:0} ml", sChico, fa < .15f ? new Color(1f, .5f, .4f) : Color.white);
             Barra(new Rect(22, 78, 276, 14), fa, fa < .15f ? new Color(1f, .35f, .3f) : new Color(.3f, .7f, 1f));
-            if (juego.Buscado > 0) Texto(new Rect(22, 94, 280, 26), "BUSCADO " + new string('*', juego.Buscado) + new string('-', 3 - juego.Buscado), sChico, new Color(1f, .4f, .35f));
-            else if (j.turbo > 0) Texto(new Rect(22, 94, 280, 26), $"TURBO {j.turbo:0} s", sChico, new Color(.4f, 1f, 1f));
+            Barra(new Rect(22, 96, 134, 12), juego.salud / 100f, juego.Lesionado ? new Color(1f, .25f, .25f) : new Color(.35f, 1f, .45f));
+            Barra(new Rect(164, 96, 134, 12), juego.energia / 100f, juego.energia < 15 ? new Color(1f, .6f, .2f) : new Color(1f, .85f, .2f));
+            Texto(new Rect(22, 106, 140, 22), "Salud", sChico, new Color(1, 1, 1, .8f));
+            Texto(new Rect(164, 106, 140, 22), "Energía", sChico, new Color(1, 1, 1, .8f));
+            if (juego.Buscado > 0) Texto(new Rect(22, 128, 280, 26), "BUSCADO " + new string('*', juego.Buscado) + new string('-', 3 - juego.Buscado), sChico, new Color(1f, .4f, .35f));
+            else if (j.turbo > 0) Texto(new Rect(22, 128, 280, 26), $"TURBO {j.turbo:0} s", sChico, new Color(.4f, 1f, 1f));
+            if (juego.Lesionado) Caja(new Rect(0, 0, W, H), new Color(.6f, 0, 0, .12f + Mathf.Sin(Time.time * 3f) * .05f));
 
             // consumibles rápidos
-            float cy = 132;
+            float cy = 160;
+            if (GUI.Button(new Rect(10, cy, 190, 44), "Mochila", sBotonChico)) Abrir(Panel.Mochila);
+            cy += 50;
             foreach (var id in new[] { "isotonica", "agua_botella", "kit_parches" })
             {
                 int n = Progreso.Consumibles(id);
@@ -307,7 +317,7 @@ namespace PedalExpress
             Texto(new Rect(W - 330, 12, 120, 40), juego.tiempo.Reloj, sGrande, juego.tiempo.EsDeNoche ? new Color(.7f, .8f, 1f) : Color.white);
             if (GUI.Button(new Rect(W - 66, 10, 56, 48), "II", sBotonChico)) Abrir(Panel.Pausa);
             if (GUI.Button(new Rect(W - 196, 10, 124, 48), "Pedidos", sBotonChico)) Abrir(Panel.Telefono);
-            Minimapa(new Rect(W - 196, 66, 186, 186));
+            Minimapa(new Rect(W - 236, 66, 226, 226));
 
             // objetivo
             Vector3? objetivo = null;
@@ -343,20 +353,15 @@ namespace PedalExpress
                 Texto(new Rect(W * .5f - 250, 12, 500, 34), linea1, sTextoC, Color.white);
                 if (linea2 != null) Texto(new Rect(W * .5f - 250, 44, 500, 34), linea2, sTextoC, new Color(1f, .85f, .4f));
             }
-            if (objetivo.HasValue && Camera.main != null)
+            if (objetivo.HasValue && juego.ruta != null)
             {
-                Vector3 rel = objetivo.Value - j.transform.position;
-                float dist = new Vector2(rel.x, rel.z).magnitude;
-                Vector3 camF = Camera.main.transform.forward; camF.y = 0;
-                float ang = Vector3.SignedAngle(camF.normalized, new Vector3(rel.x, 0, rel.z).normalized, Vector3.up);
-                Vector2 piv = new Vector2(W * .5f, (linea2 != null ? 86 : 54) + 34);
-                var m = GUI.matrix;
-                GUIUtility.RotateAroundPivot(ang, piv * esc);
-                var antes = GUI.color; GUI.color = new Color(.3f, 1f, .45f);
-                GUI.DrawTexture(new Rect(piv.x - 24, piv.y - 24, 48, 48), tFlecha);
-                GUI.color = antes;
-                GUI.matrix = m;
-                Texto(new Rect(W * .5f - 60, piv.y + 22, 120, 28), dist < 1000 ? $"{dist:0} m" : $"{dist / 1000f:0.0} km", sTextoC, Color.white);
+                // GPS: siguiente indicación y distancia por calle
+                float y0 = linea2 != null ? 90 : 58;
+                string ind = juego.ruta.indicacion;
+                float dist = juego.ruta.distanciaTotal;
+                string flecha = juego.ruta.giro > 0 ? "→ " : (juego.ruta.giro < 0 ? "← " : "↑ ");
+                Caja(new Rect(W * .5f - 200, y0, 400, 34), new Color(.05f, .35f, .45f, .7f));
+                Texto(new Rect(W * .5f - 195, y0 + 2, 390, 32), (string.IsNullOrEmpty(ind) ? "" : flecha + ind + "   ·   ") + (dist < 1000 ? $"{dist:0} m" : $"{dist / 1000f:0.0} km"), sTextoC, Color.white);
             }
 
             // combo
@@ -422,6 +427,27 @@ namespace PedalExpress
                 }
                 Punto(l.pos, c, 9);
             }
+            // ruta del GPS
+            var pts = juego.ruta != null ? juego.ruta.puntos : null;
+            if (pts != null && pts.Count > 1)
+            {
+                GUI.BeginGroup(r);
+                var mg = GUI.matrix;
+                for (int i = 1; i < pts.Count; i++)
+                {
+                    Vector2 a = MapaUV(pts[i - 1]) - uv, b = MapaUV(pts[i]) - uv;
+                    Vector2 pa = new Vector2(r.width * .5f + a.x / vista * r.width, r.height * .5f - a.y / vista * r.height);
+                    Vector2 pb = new Vector2(r.width * .5f + b.x / vista * r.width, r.height * .5f - b.y / vista * r.height);
+                    float largo = (pb - pa).magnitude;
+                    if (largo < 1f) continue;
+                    float angSeg = Mathf.Atan2(pb.y - pa.y, pb.x - pa.x) * Mathf.Rad2Deg;
+                    GUI.matrix = mg;
+                    GUIUtility.RotateAroundPivot(angSeg, (pa + r.position) * esc);
+                    Caja(new Rect(pa.x, pa.y - 3f, largo, 6f), new Color(.2f, .85f, 1f, .95f));
+                }
+                GUI.matrix = mg;
+                GUI.EndGroup();
+            }
             var act = juego.actividades;
             if (act.entrega != null) Punto(act.entrega.Objetivo, new Color(.3f, 1f, .4f), 15);
             else { var om = act.OrigenMision(); if (om != null && !act.Ocupado) Punto(om.PuntoEntrega, new Color(1f, .85f, .2f), 14); }
@@ -441,31 +467,51 @@ namespace PedalExpress
 
         void Controles_()
         {
-            if (Application.isEditor && Input.touchCount == 0 && !Input.touchSupported) { }
             var j = juego.jugador;
-            float u = Mathf.Min(Screen.width, Screen.height);
-            // palanca
-            Vector2 c = Controles.PalancaActiva ? Controles.PalancaCentro : new Vector2(u * .2f, Screen.height - u * .22f);
-            float rad = u * .12f;
             var antes = GUI.color;
-            GUI.color = new Color(1, 1, 1, Controles.PalancaActiva ? .35f : .15f);
-            GUI.DrawTexture(new Rect(c.x - rad, c.y - rad, rad * 2, rad * 2), tAnillo);
-            Vector2 k = Controles.PalancaActiva ? Controles.PalancaPos : c;
-            GUI.color = new Color(1, 1, 1, .45f);
-            GUI.DrawTexture(new Rect(k.x - rad * .45f, k.y - rad * .45f, rad * .9f, rad * .9f), tCirculo);
-
             bool aire = !j.EnSuelo && j.estado == Jugador.Estado.Normal;
-            Boton(Controles.BotonSalto, "SALTO", Controles.Salto, new Color(1f, .5f, .12f));
-            if (Controles.Salto && j.EnSuelo)
+            // pedales: se iluminan alternados para marcar el ritmo
+            bool tocaIzq = Controles.UltimoPedal > 0;
+            Boton(Controles.PedalIzq, "PEDAL\nIZQ", Controles.PedalIzqPresionado, tocaIzq ? new Color(1f, .55f, .15f) : new Color(.6f, .6f, .65f));
+            Boton(Controles.PedalDer, "PEDAL\nDER", Controles.PedalDerPresionado, !tocaIzq ? new Color(1f, .55f, .15f) : new Color(.6f, .6f, .65f));
+            // ritmo
+            var rp = Controles.PedalIzq;
+            GUI.color = new Color(1f, .85f, .2f, .9f);
+            GUI.DrawTexture(new Rect(rp.x, rp.y - 18, rp.width * Mathf.Clamp01(Controles.Pedal), 10), tBlanco);
+            if (Controles.Freno) { GUI.color = new Color(1f, .3f, .3f); GUI.Label(new Rect(Screen.width * .5f - 100, Screen.height - 120, 200, 40), "FRENO", sEtiquetaBoton ?? GUI.skin.label); }
+            if (Controles.ModoBotones)
             {
-                var r = Controles.BotonSalto;
-                GUI.color = new Color(1f, .9f, .3f, .9f);
-                GUI.DrawTexture(new Rect(r.x, r.y - 16, r.width * j.CargaSalto, 10), tBlanco);
+                float u = Mathf.Min(Screen.width, Screen.height);
+                Vector2 c = Controles.PalancaActiva ? Controles.PalancaCentro : new Vector2(u * .5f, Screen.height - u * .55f);
+                float rad = u * .11f;
+                GUI.color = new Color(1, 1, 1, Controles.PalancaActiva ? .35f : .12f);
+                GUI.DrawTexture(new Rect(c.x - rad, c.y - rad, rad * 2, rad * 2), tAnillo);
+                Vector2 k = Controles.PalancaActiva ? Controles.PalancaPos : c;
+                GUI.color = new Color(1, 1, 1, .4f);
+                GUI.DrawTexture(new Rect(k.x - rad * .45f, k.y - rad * .45f, rad * .9f, rad * .9f), tCirculo);
+                Boton(Controles.BotonSalto, "SALTO", false, new Color(1f, .5f, .12f));
             }
-            Boton(Controles.BotonGiro, aire ? "GIRO" : "MANUAL", Controles.Truco360, new Color(.2f, .6f, 1f));
-            Boton(Controles.BotonMortal, "MORTAL", Controles.Mortal, new Color(.75f, .3f, 1f), aire);
-            Boton(Controles.BotonPose, "POSE", Controles.Pose, new Color(.2f, .85f, .5f), aire);
+            else
+            {
+                // volante: muestra cuánto inclinas el teléfono
+                float u = Mathf.Min(Screen.width, Screen.height) * .16f;
+                var cv = new Vector2(Screen.width * .5f, Screen.height - u * .9f);
+                var m = GUI.matrix;
+                GUI.color = new Color(1, 1, 1, .25f);
+                GUI.DrawTexture(new Rect(cv.x - u * .5f, cv.y - u * .5f, u, u), tAnillo);
+                GUIUtility.RotateAroundPivot(-Controles.InclinacionVista, cv);
+                GUI.color = new Color(1f, .85f, .3f, .8f);
+                GUI.DrawTexture(new Rect(cv.x - u * .06f, cv.y - u * .5f, u * .12f, u * .22f), tBlanco);
+                GUI.matrix = m;
+            }
             Boton(Controles.BotonTimbre, "RING", false, new Color(.9f, .9f, .9f));
+            Boton(Controles.BotonCentrar, "CENTRAR", false, new Color(.4f, .7f, 1f));
+            if (aire && !Progreso.D.tutorialControles)
+            {
+                GUI.color = new Color(1, 1, 1, .85f);
+                GUI.Label(new Rect(Screen.width * .25f, Screen.height * .58f, Screen.width * .5f, 80),
+                    "Desliza: ↑ mortal atrás · ↓ mortal adelante · ← → giro 360\nPellizca: sin manos · Abre: Superman · 2 dedos: barspin · Mantén: can-can", sEtiquetaBoton ?? GUI.skin.label);
+            }
             GUI.color = antes;
         }
 
@@ -791,14 +837,73 @@ namespace PedalExpress
             GUI.EndGroup();
         }
 
+        void Escena()
+        {
+            var sec = juego.secuencias;
+            Caja(new Rect(0, 0, W, 70), new Color(0, 0, 0, .55f));
+            Caja(new Rect(0, H - 90, W, 90), new Color(0, 0, 0, .55f));
+            if (!string.IsNullOrEmpty(sec.texto)) Texto(new Rect(40, H - 80, W - 80, 50), sec.texto, sTitulo, Color.white);
+            Texto(new Rect(W - 300, 20, 280, 30), "Toca para saltar ▶", sChico, new Color(1, 1, 1, .7f));
+            if (!string.IsNullOrEmpty(sec.telefono))
+            {
+                var r = new Rect(W - 330, 90, 260, 430);
+                Caja(r, new Color(.05f, .05f, .07f, .95f));
+                Caja(new Rect(r.x + 12, r.y + 40, r.width - 24, r.height - 80), new Color(.92f, .95f, .97f, 1f));
+                Caja(new Rect(r.x + 12, r.y + 40, r.width - 24, 50), new Color(1f, .45f, .1f));
+                Texto(new Rect(r.x + 20, r.y + 48, r.width - 40, 34), "Pedal Express", sTextoC, Color.white);
+                var st = new GUIStyle(sTexto) { fontSize = 20 }; st.normal.textColor = new Color(.15f, .15f, .2f);
+                GUI.Label(new Rect(r.x + 24, r.y + 100, r.width - 48, r.height - 150), sec.telefono, st);
+            }
+            if (sec.fundido > 0) Caja(new Rect(0, 0, W, H), new Color(0, 0, 0, sec.fundido));
+        }
+
+        void Mochila()
+        {
+            var r = Ventana(Mathf.Min(W - 40, 860), 620, "Tu mochila");
+            if (BotonCerrar(r)) { Cerrar(); return; }
+            float y = r.y + 70;
+            var e = juego.actividades.entrega;
+            Caja(new Rect(r.x + 20, y, r.width - 40, 120), new Color(1, 1, 1, .06f));
+            if (e != null && e.recogido)
+            {
+                Texto(new Rect(r.x + 34, y + 8, r.width - 300, 34), "Pedido: " + e.titulo, sTexto, Color.white);
+                Texto(new Rect(r.x + 34, y + 44, r.width - 300, 30), $"Estado {e.condicion:0} % · quedan {e.restante:0} s", sChico, new Color(1f, .85f, .4f));
+                if (GUI.Button(new Rect(r.xMax - 260, y + 30, 220, 60), "Comérmelo", sBotonChico))
+                {
+                    MostrarOferta(new Oferta { titulo = "¿Te comes el pedido?", texto = "Recuperas energía y un poco de salud, pero el pedido se pierde y no te lo pagan.", si = "Sí, tengo hambre", no = "Mejor no",
+                        aceptar = () => juego.ComerPedido() });
+                    return;
+                }
+            }
+            else Texto(new Rect(r.x + 34, y + 40, r.width - 68, 40), e != null ? "Todavía no recoges el pedido." : "No llevas ningún pedido.", sTexto, new Color(.8f, .8f, .85f));
+            y += 136;
+            Texto(new Rect(r.x + 34, y, 300, 30), $"Salud {juego.salud:0}/100   ·   Energía {juego.energia:0}/100   ·   Agua {juego.agua:0} ml", sChico, Color.white);
+            y += 36;
+            foreach (var id in new[] { "vendaje", "botiquin", "barra", "barra_farm", "isotonica", "agua_botella", "kit_parches" })
+            {
+                int n = Progreso.Consumibles(id);
+                var a = Catalogo.Buscar(id);
+                if (a == null) continue;
+                Texto(new Rect(r.x + 34, y + 8, r.width - 320, 34), $"{a.nombre}  x{n}", sTexto, n > 0 ? Color.white : new Color(.55f, .55f, .6f));
+                if (n > 0 && GUI.Button(new Rect(r.xMax - 230, y, 190, 46), "Usar", sBotonChico)) { juego.UsarConsumible(id); if (id == "barra" || id == "barra_farm") Cerrar(); }
+                y += 52;
+            }
+        }
+
         void Ajustes()
         {
-            var r = Ventana(700, 600, "Ajustes");
+            var r = Ventana(700, 660, "Ajustes");
             if (BotonCerrar(r)) { Abrir(Panel.Pausa); return; }
             float y = r.y + 80;
-            if (GUI.Button(new Rect(r.x + 40, y, r.width - 80, 52), "Autopedaleo: " + (Controles.AutoPedal ? "SÍ" : "NO"), sBotonChico))
-            { Controles.AutoPedal = !Controles.AutoPedal; Progreso.D.autoPedal = Controles.AutoPedal; Progreso.Guardar(); }
-            y += 70;
+            if (GUI.Button(new Rect(r.x + 40, y, (r.width - 100) * .5f, 52), "Control: " + (Controles.ModoBotones ? "Botones" : "Giroscopio"), sBotonChico))
+            { Controles.ModoBotones = !Controles.ModoBotones || !Controles.HaySensor; Progreso.D.modoBotones = Controles.ModoBotones; Progreso.Guardar(); }
+            if (GUI.Button(new Rect(r.x + 60 + (r.width - 100) * .5f, y, (r.width - 100) * .5f, 52), "Invertir giro: " + (Controles.InvertirGiro ? "SÍ" : "NO"), sBotonChico))
+            { Controles.InvertirGiro = !Controles.InvertirGiro; Progreso.D.invertirGiro = Controles.InvertirGiro; Progreso.Guardar(); }
+            y += 62;
+            Texto(new Rect(r.x + 40, y, 200, 40), "Sensibilidad", sTexto, Color.white);
+            float sen = GUI.HorizontalSlider(new Rect(r.x + 220, y + 14, r.width - 270, 30), Controles.Sensibilidad, .5f, 2f);
+            if (Mathf.Abs(sen - Controles.Sensibilidad) > .001f) { Controles.Sensibilidad = sen; Progreso.D.sensibilidad = sen; }
+            y += 50;
             Texto(new Rect(r.x + 40, y, 200, 40), "Volumen", sTexto, Color.white);
             float vol = GUI.HorizontalSlider(new Rect(r.x + 220, y + 14, r.width - 270, 30), Progreso.D.volumen, 0f, 1f);
             if (Mathf.Abs(vol - Progreso.D.volumen) > .001f) { Progreso.D.volumen = vol; Sonidos.Volumen = vol; }

@@ -11,7 +11,7 @@ namespace PedalExpress
     [RequireComponent(typeof(Rigidbody))]
     public class Jugador : MonoBehaviour
     {
-        public enum Estado { Normal, Grind, Caido }
+        public enum Estado { Normal, Grind, Caido, Estacionado }
 
         // ---------------------------------------------------------- estadísticas (las pone Juego según bici y accesorios)
         public float velMax = 12f, acel = 4.2f, saltoF = 1f, giroF = 1f, trucosF = 1f, tolerancia = 38f, agarre = 1f, amortiguacion;
@@ -36,7 +36,11 @@ namespace PedalExpress
         Vector3 adelante = Vector3.forward, normal = Vector3.up, despegueNormal = Vector3.up;
         bool vertAire;
         float giroAcum, mortalAcum, poseTiempo, giroVisualVert;
+        float giroObj, mortalObj, barspin, barspinObj, poseT, manualT;
+        string poseNombre = "Superman";
         bool poseActiva, poseUsada;
+        float fuerzaSalto;
+        bool biciMeshy;
         Brecha brechaPendiente;
         float velAnterior;
 
@@ -113,9 +117,43 @@ namespace PedalExpress
             cont.localPosition = new Vector3(0, -AlturaPivote, 0);
             bici = Modelos.Bici(tipoBici, colorBici, cont);
             ciclista = Modelos.Ciclista(atuendo, bici, cont);
+            // bici de Meshy si existe: se ocultan las piezas hechas por código (las piernas siguen pedaleando)
+            string f = tipoBici != null ? tipoBici.forma : "urbana";
+            string meshy = f == "bmx" ? "bici-bmx" : (f == "montana" || f == "fat" ? "bici-montana" : (f == "carreras" ? "bici-ruta" : "bici-urbana"));
+            biciMeshy = ModelosForja.Tiene(meshy);
+            if (biciMeshy)
+            {
+                foreach (var r in bici.raiz.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+                float largo = f == "bmx" ? 1.55f : (f == "fat" ? 1.85f : 1.75f);
+                var go = ModelosForja.Objeto(meshy, bici.raiz, largo, false, colorBici, true);
+                if (go != null && f == "fat") go.transform.localScale = new Vector3(1.4f, 1f, 1f);
+            }
             faro.transform.SetParent(bici.faro, false);
             faro.transform.localPosition = Vector3.zero;
             faro.transform.localRotation = Quaternion.Euler(8, 0, 0);
+        }
+
+        /// <summary>Bici estacionada para las escenas a pie: quieta y sin ciclista.</summary>
+        public void Estacionar(bool si)
+        {
+            if (si)
+            {
+                if (estado == Estado.Grind || estado == Estado.Caido) Levantarse();
+                estado = Estado.Estacionado;
+                rb.linearVelocity = Vector3.zero;
+                rb.isKinematic = true;
+                velocidad = 0;
+                PerderCombo(false);
+                ReiniciarAire();
+                pivote.localRotation = Quaternion.Euler(0, 0, 9f); // apoyada en la pata
+            }
+            else
+            {
+                rb.isKinematic = false;
+                estado = Estado.Normal;
+                pivote.localRotation = Quaternion.identity;
+            }
+            if (ciclista != null) ciclista.raiz.gameObject.SetActive(!si);
         }
 
         public void ConfigurarFaro(bool noche, float alcance)
@@ -150,8 +188,10 @@ namespace PedalExpress
         void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
-            bool soltoSalto = Controles.SaltoSoltado;
-            Controles.SaltoSoltado = false;
+            fuerzaSalto = Controles.SaltoFuerza;
+            Controles.SaltoFuerza = 0;
+            bool soltoSalto = fuerzaSalto > 0;
+            if (estado == Estado.Estacionado) return;
             if (turbo > 0) turbo -= dt;
             if (enfriarRiel > 0) enfriarRiel -= dt;
 
@@ -194,7 +234,8 @@ namespace PedalExpress
         float VelObjetivo()
         {
             float f = Juego.Instancia != null ? Juego.Instancia.FactorAgua : 1f;
-            return velMax * f * (turbo > 0 ? 1.3f : 1f);
+            float s = Juego.Instancia != null ? Juego.Instancia.FactorSalud : 1f;
+            return velMax * f * s * (turbo > 0 ? 1.3f : 1f);
         }
 
         void PasoSuelo(float dt, float altura, bool soltoSalto)
@@ -205,13 +246,15 @@ namespace PedalExpress
             velocidad = Vector3.Dot(rb.linearVelocity, adelante);
 
             float objetivo = VelObjetivo();
-            float pedal = Controles.Pedal;
-            if (pedal > 0)
+            // pedales: el ritmo (alternar izquierdo y derecho) fija la velocidad meta
+            float pedal = Controles.Pedal * (Juego.Instancia != null ? Juego.Instancia.FactorEnergia : 1f);
+            if (Controles.Freno) velocidad = Mathf.MoveTowards(velocidad, 0f, 10f * dt);
+            else if (pedal > .02f)
             {
-                if (velocidad < objetivo) velocidad += acel * pedal * Mathf.Sqrt(Mathf.Clamp01(1f - velocidad / objetivo) + .05f) * dt;
-                else velocidad = Mathf.MoveTowards(velocidad, objetivo, 2f * dt);
+                float meta = objetivo * Mathf.Clamp01(.2f + pedal * .9f);
+                if (velocidad < meta) velocidad += acel * (.4f + pedal) * Mathf.Sqrt(Mathf.Clamp01(1f - velocidad / Mathf.Max(.1f, meta)) + .05f) * dt;
+                else velocidad = Mathf.MoveTowards(velocidad, meta, .8f * dt);
             }
-            else if (pedal < 0) velocidad = Mathf.MoveTowards(velocidad, -1.5f, 10f * -pedal * dt);
             velocidad -= velocidad * .06f * dt;
             velocidad += Vector3.Dot(Physics.gravity, adelante) * dt * .9f; // pendientes
             velocidad = Mathf.Clamp(velocidad, -3f, 34f);
@@ -223,7 +266,10 @@ namespace PedalExpress
             adelante = Quaternion.AngleAxis(Controles.Giro * tasa * dt, normal) * adelante;
 
             // manual (caballito): mantiene vivo el combo
-            if (Controles.Manual && velocidad > 2.5f && normal.y > .8f)
+            while (Controles.SacarGesto(out Gesto gs))
+                if (gs == Gesto.Arriba || gs == Gesto.Abajo) manualT = 2.6f;
+            if (manualT > 0) manualT -= dt;
+            if (manualT > 0 && velocidad > 2.5f && normal.y > .8f)
             {
                 if (!enManual) { enManual = true; tiempoManual = 0; AgregarTruco("Manual", 150); }
                 tiempoManual += dt;
@@ -232,11 +278,11 @@ namespace PedalExpress
             }
             else enManual = false;
 
-            // carga y salto
-            if (Controles.Salto) carga = Mathf.Min(1f, carga + dt / .6f);
+            // salto (movimiento brusco del teléfono hacia arriba)
             if (soltoSalto)
             {
-                float imp = (4.3f + 2.9f * carga) * saltoF;
+                carga = fuerzaSalto;
+                float imp = (4.3f + 3.2f * fuerzaSalto) * saltoF;
                 rb.linearVelocity = adelante * velocidad + normal * imp;
                 carga = 0;
                 EnSuelo = false;
@@ -291,13 +337,25 @@ namespace PedalExpress
             if (vertAire) giroVisualVert = Mathf.MoveTowards(giroVisualVert, 180f, 260f * dt);
 
             // trucos
-            if (Controles.Truco360) giroAcum += (Controles.Giro < -.2f ? -1f : 1f) * 560f * trucosF * dt;
-            if (Controles.Mortal) mortalAcum += 420f * trucosF * dt;
-            if (Controles.Pose)
+            // trucos con gestos: cada gesto pide una vuelta completa que se va haciendo en el aire
+            while (Controles.SacarGesto(out Gesto g))
             {
-                poseActiva = true; poseUsada = true;
-                poseTiempo += dt;
+                switch (g)
+                {
+                    case Gesto.Arriba: mortalObj += 360f; break;
+                    case Gesto.Abajo: mortalObj -= 360f; break;
+                    case Gesto.Derecha: giroObj += 360f; break;
+                    case Gesto.Izquierda: giroObj -= 360f; break;
+                    case Gesto.DosDedos: barspinObj += 360f; break;
+                    case Gesto.Pellizcar: poseNombre = "Sin manos"; poseT = .8f; break;
+                    case Gesto.Abrir: poseNombre = "Superman"; poseT = .95f; break;
+                }
             }
+            giroAcum = Mathf.MoveTowards(giroAcum, giroObj, 640f * trucosF * dt);
+            mortalAcum = Mathf.MoveTowards(mortalAcum, mortalObj, 470f * trucosF * dt);
+            barspin = Mathf.MoveTowards(barspin, barspinObj, 1000f * trucosF * dt);
+            if (poseT > 0) { poseT -= dt; poseActiva = true; poseUsada = true; poseTiempo += dt; }
+            else if (Controles.Manteniendo) { poseNombre = "Can-can"; poseActiva = true; poseUsada = true; poseTiempo += dt; }
             else poseActiva = false;
             carga = 0;
 
@@ -381,16 +439,20 @@ namespace PedalExpress
             if (poseActiva) motivo = "¡Aterrizaste en pose!";
             else if (devGiro > tol * 1.3f) motivo = "¡Giro incompleto!";
             else if (devMortal > tol) motivo = "¡Mortal incompleto!";
+            else if (Mathf.Abs(Mathf.DeltaAngle(0, barspin)) > 70f) motivo = "¡Barspin incompleto!";
             if (motivo != null) { Caer(motivo); return false; }
 
             int giros = Mathf.RoundToInt(Mathf.Abs(giroAcum) / 360f);
-            int mortales = Mathf.RoundToInt(mortalAcum / 360f);
+            int mortales = Mathf.RoundToInt(Mathf.Abs(mortalAcum) / 360f);
+            int barspins = Mathf.RoundToInt(barspin / 360f);
+            bool adelanteMortal = mortalAcum < 0;
             if (giros == 1) AgregarTruco("360", 500);
             else if (giros == 2) AgregarTruco("720", 1500);
             else if (giros >= 3) AgregarTruco(giros * 360 + "", 1000 * giros * giros / 3);
-            if (mortales == 1) AgregarTruco("Mortal atrás", 1000);
-            else if (mortales >= 2) AgregarTruco(mortales == 2 ? "Doble mortal" : "Triple mortal", 3000 * (mortales - 1));
-            if (poseUsada) AgregarTruco("Superman", 300 + Mathf.RoundToInt(poseTiempo * 400));
+            if (mortales == 1) AgregarTruco(adelanteMortal ? "Mortal adelante" : "Mortal atrás", adelanteMortal ? 1300 : 1000);
+            else if (mortales >= 2) AgregarTruco((mortales == 2 ? "Doble mortal" : "Triple mortal") + (adelanteMortal ? " adelante" : ""), 3000 * (mortales - 1));
+            if (barspins > 0) AgregarTruco(barspins == 1 ? "Barspin" : "Barspin x" + barspins, 600 * barspins);
+            if (poseUsada) AgregarTruco(poseNombre, 300 + Mathf.RoundToInt(poseTiempo * 400));
             if (tiempoAire > 1.1f && !enRiel) AgregarTruco("Aire grande", Mathf.RoundToInt(tiempoAire * 180));
             if (brechaPendiente != null)
             {
@@ -405,6 +467,7 @@ namespace PedalExpress
         void ReiniciarAire()
         {
             giroAcum = mortalAcum = poseTiempo = giroVisualVert = 0;
+            giroObj = mortalObj = barspin = barspinObj = poseT = 0;
             poseActiva = poseUsada = false;
             brechaPendiente = null;
             vertAire = false;
@@ -413,7 +476,7 @@ namespace PedalExpress
 
         void Aterrizar(Vector3 n)
         {
-            bool grande = tiempoAire > .25f || Mathf.Abs(giroAcum) > 30 || mortalAcum > 30 || poseUsada;
+            bool grande = tiempoAire > .25f || Mathf.Abs(giroAcum) > 30 || Mathf.Abs(mortalAcum) > 30 || poseUsada || Mathf.Abs(barspin) > 30;
             float impacto = -Vector3.Dot(rb.linearVelocity, n);
             bool vert = vertAire;
             if (grande)
@@ -482,7 +545,7 @@ namespace PedalExpress
             riel = null;
             enManual = false;
             velocidad = 0;
-            Juego.Instancia?.Caida(motivo);
+            Juego.Instancia?.Caida(motivo, Mathf.Clamp(8f + velAnterior * 1.7f + (motivo.Contains("tren") ? 40f : 0f), 10f, 70f));
             Sonidos.Reproducir("choque", 1f);
         }
 
@@ -524,7 +587,7 @@ namespace PedalExpress
 
         void Update()
         {
-            if (bici == null) return;
+            if (bici == null || estado == Estado.Estacionado) return;
             float dt = Time.deltaTime;
             if (estado == Estado.Caido)
             {
@@ -565,11 +628,18 @@ namespace PedalExpress
             bamboleo = Mathf.Lerp(bamboleo, enManual ? -24f + Mathf.Sin(Time.time * 5f) * 3f : 0, 8f * dt);
             Quaternion trucos = Quaternion.Euler(-mortalAcum + bamboleo, giroAcum + giroVisualVert, inclinacion);
             pivote.localRotation = trucos;
+            bici.manubrio.localRotation = Quaternion.Euler(0, direccionVisual + barspin, 0);
             if (ciclista != null)
             {
-                ciclista.torso.localScale = Vector3.one;
-                ciclista.raiz.localPosition = poseActiva ? new Vector3(0, .25f, -.45f) : Vector3.Lerp(ciclista.raiz.localPosition, Vector3.zero, 10f * dt);
-                ciclista.raiz.localRotation = poseActiva ? Quaternion.Euler(-70, 0, 0) : Quaternion.Slerp(ciclista.raiz.localRotation, Quaternion.identity, 10f * dt);
+                Vector3 pos = Vector3.zero; Quaternion rot = Quaternion.identity;
+                if (poseActiva)
+                {
+                    if (poseNombre == "Superman") { pos = new Vector3(0, .25f, -.45f); rot = Quaternion.Euler(-70, 0, 0); }
+                    else if (poseNombre == "Sin manos") { pos = new Vector3(0, .18f, -.05f); rot = Quaternion.Euler(-12, 0, 0); }
+                    else { pos = new Vector3(.35f, .1f, 0); rot = Quaternion.Euler(0, 0, -28); } // can-can
+                }
+                ciclista.raiz.localPosition = Vector3.Lerp(ciclista.raiz.localPosition, pos, 14f * dt);
+                ciclista.raiz.localRotation = Quaternion.Slerp(ciclista.raiz.localRotation, rot, 14f * dt);
             }
         }
     }
