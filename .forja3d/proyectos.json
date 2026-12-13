@@ -1,5 +1,5 @@
 {
-  "activo": "noche-de-animas",
+  "activo": "pedal-express",
   "proyectos": [
     {
       "repo": "FREED000ME/mi-juego",
@@ -60,6 +60,13 @@
       "rama": "cromacorre",
       "tipo": "basica",
       "genero": "runner de puzles 3D"
+    },
+    {
+      "repo": "FREED000ME/mi-juego",
+      "nombre": "pedal-express",
+      "rama": "pedal-express",
+      "tipo": "basica",
+      "genero": "mundo abierto en bici"
     }
   ]
 }
