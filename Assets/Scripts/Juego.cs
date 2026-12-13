@@ -80,7 +80,7 @@ namespace PedalExpress
             jugador = jgo.AddComponent<Jugador>();
             AplicarEquipo();
             var casa = datos.Primero("casa");
-            if (casa != null) jugador.Reaparecer(casa.pos + casa.frente * 3f, casa.frente);
+            if (casa != null) { jugador.Reaparecer(casa.pos + casa.frente * 3f, casa.frente); zonaTienda = casa; }
             else ReaparecerEnCalle();
 
             // cámara
