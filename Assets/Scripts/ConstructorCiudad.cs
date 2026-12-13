@@ -252,8 +252,8 @@ namespace PedalExpress
         {
             if (M("arbol"))
             {
-                Color hoja = Color.HSVToRGB(R(.18f, .32f), R(.0f, .35f), R(.85f, 1.1f));
-                Instanciador.Inst.AgregarProporcional("arbol", p, Quaternion.Euler(0, R(0, 360), 0), R(4.5f, 7.5f) * esc, true, hoja);
+                Color hojaM = Color.HSVToRGB(R(.18f, .32f), R(.0f, .35f), R(.85f, 1.1f));
+                Instanciador.Inst.AgregarProporcional("arbol", p, Quaternion.Euler(0, R(0, 360), 0), R(4.5f, 7.5f) * esc, true, hojaM);
                 Colisionador(p + Vector3.up * 1.5f, new Vector3(.4f, 3f, .4f) * esc, Quaternion.identity);
                 return;
             }
