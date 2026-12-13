@@ -1,0 +1,2 @@
+Pon aqui un mapa de openstreetmap.org (Exportar) renombrado a .xml, por ejemplo mi-ciudad.osm.xml.
+Si no hay ninguno, el juego genera una ciudad por codigo.
