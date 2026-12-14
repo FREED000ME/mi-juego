@@ -15,8 +15,8 @@ public static class ModelosForjaEditor
 {
     public const string Raiz = "Assets/Forja3D/Modelos";
 
-    [Serializable] class Archivo { public string nombre; public string tipo; public string[] clips; }
-    [Serializable] class Manifiesto { public int forja3d; public bool personaje; public string esqueleto; public string cuerpo; public Archivo[] archivos; }
+    [Serializable] public class Archivo { public string nombre; public string tipo; public string[] clips; }
+    [Serializable] public class Manifiesto { public int forja3d; public bool personaje; public string esqueleto; public string cuerpo; public Archivo[] archivos; }
 
     static Manifiesto Leer(string carpeta)
     {
