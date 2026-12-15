@@ -32,6 +32,9 @@ namespace PedalExpress
         public bool modoBotones, invertirGiro;
         public float sensibilidad = 1f;
         public bool tutorialControles;
+        public bool vibracion = true;
+        public int lluviaEntregas;
+        public int version;
     }
 
     /// <summary>Guardado en PlayerPrefs (JSON): dinero, compras, atuendo, misiones, medallas y logros.</summary>
@@ -47,6 +50,16 @@ namespace PedalExpress
             {
                 try { D = JsonUtility.FromJson<DatosGuardados>(json) ?? new DatosGuardados(); }
                 catch { D = new DatosGuardados(); }
+            }
+            // partidas guardadas por versiones anteriores: los campos nuevos llegan en cero
+            if (D.version < 3)
+            {
+                if (D.salud <= 0) D.salud = 100f;
+                if (D.energia <= 0) D.energia = 100f;
+                if (D.sensibilidad < .5f) D.sensibilidad = 1f;
+                if (D.volumen <= 0 && D.version == 0) D.volumen = 1f;
+                D.vibracion = true;
+                D.version = 3;
             }
             foreach (var a in Catalogo.Todos)
                 if (a.precio == 0 && a.cat != Categoria.Consumible && !D.comprados.Contains(a.id)) D.comprados.Add(a.id);

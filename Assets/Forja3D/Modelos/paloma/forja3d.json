@@ -1,0 +1,38 @@
+{
+  "forja3d": 1,
+  "personaje": true,
+  "esqueleto": "forja",
+  "cuerpo": "ave",
+  "especie": "paloma",
+  "nombre": "paloma",
+  "descripcion": "paloma de ciudad que camina picoteando el suelo, despega y vuela aleteando",
+  "medida_m": 0.65,
+  "archivos": [
+    {
+      "nombre": "paloma",
+      "tipo": "modelo",
+      "ext": "fbx",
+      "clips": [
+        "volar",
+        "despegar"
+      ]
+    }
+  ],
+  "clips": [
+    {
+      "nombre": "volar",
+      "modo": "volar",
+      "segundos": 2.071,
+      "fotogramas": 63,
+      "bucle": true
+    },
+    {
+      "nombre": "despegar",
+      "modo": "despegar",
+      "segundos": 1.5,
+      "fotogramas": 46,
+      "bucle": false
+    }
+  ],
+  "fps": 30
+}

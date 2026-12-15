@@ -23,6 +23,7 @@ namespace PedalExpress
         public Secuencias secuencias;
         public Ruta ruta;
         public Animales animales;
+        public Clima clima;
         public float salud = 100f, energia = 100f;
         float timerAvisoSalud;
         bool desmayado;
@@ -119,6 +120,8 @@ namespace PedalExpress
             tren.Iniciar(datos);
             animales = new GameObject("Animales").AddComponent<Animales>();
             animales.Iniciar(datos);
+            clima = gameObject.AddComponent<Clima>();
+            clima.tiempo = tiempo;
             ruta = gameObject.AddComponent<Ruta>();
             ruta.Iniciar(datos);
             secuencias = gameObject.AddComponent<Secuencias>();
@@ -406,9 +409,17 @@ namespace PedalExpress
 
         public void DanarPaquete(float cuanto, bool directo) { actividades.DanarPaquete(cuanto); }
 
+        public static void Vibrar()
+        {
+#if UNITY_ANDROID || UNITY_IOS
+            if (Progreso.D.vibracion && !Application.isEditor) Handheld.Vibrate();
+#endif
+        }
+
         public void Caida(string motivo, float dano)
         {
             salud = Mathf.Max(0, salud - dano);
+            Vibrar();
             Notificar(motivo + $"  (-{dano:0} salud)", new Color(1f, .35f, .3f));
             DanarPaquete(20f, true);
             actividades.RevisarComidaCaida(jugador.transform.position, jugador.Adelante * Mathf.Max(3f, jugador.Velocidad));

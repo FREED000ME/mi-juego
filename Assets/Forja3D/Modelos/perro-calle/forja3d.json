@@ -1,0 +1,68 @@
+{
+  "forja3d": 1,
+  "personaje": true,
+  "esqueleto": "forja",
+  "cuerpo": "cuadrupedo",
+  "especie": "perro",
+  "nombre": "perro-calle",
+  "descripcion": "perro callejero que camina, trota, corre persiguiendo al ciclista, ladra, olfatea y mueve la cola",
+  "medida_m": 0.55,
+  "archivos": [
+    {
+      "nombre": "perro-calle",
+      "tipo": "modelo",
+      "ext": "fbx",
+      "clips": [
+        "caminar",
+        "trotar",
+        "galopar",
+        "olfatear",
+        "mover_cola"
+      ]
+    }
+  ],
+  "clips": [
+    {
+      "nombre": "caminar",
+      "modo": "caminar",
+      "segundos": 2.167,
+      "fotogramas": 66,
+      "bucle": true
+    },
+    {
+      "nombre": "trotar",
+      "modo": "trotar",
+      "segundos": 2.0,
+      "fotogramas": 61,
+      "bucle": true
+    },
+    {
+      "nombre": "galopar",
+      "modo": "galopar",
+      "segundos": 1.733,
+      "fotogramas": 53,
+      "bucle": true
+    },
+    {
+      "nombre": "olfatear",
+      "modo": "quieto",
+      "segundos": 4.0,
+      "fotogramas": 121,
+      "bucle": true,
+      "conductas": [
+        "olfatear"
+      ]
+    },
+    {
+      "nombre": "mover_cola",
+      "modo": "quieto",
+      "segundos": 4.0,
+      "fotogramas": 121,
+      "bucle": true,
+      "conductas": [
+        "mover_cola"
+      ]
+    }
+  ],
+  "fps": 30
+}

@@ -1,0 +1,81 @@
+{
+  "forja3d": 1,
+  "personaje": true,
+  "esqueleto": "forja",
+  "cuerpo": "cuadrupedo",
+  "especie": "gato",
+  "nombre": "gato",
+  "descripcion": "gato callejero que camina, trota, huye corriendo, se sienta y mueve la cola",
+  "medida_m": 0.32,
+  "archivos": [
+    {
+      "nombre": "gato",
+      "tipo": "modelo",
+      "ext": "fbx",
+      "clips": [
+        "caminar",
+        "trotar",
+        "galopar",
+        "mover_cola",
+        "sentarse",
+        "sentado",
+        "levantarse"
+      ]
+    }
+  ],
+  "clips": [
+    {
+      "nombre": "caminar",
+      "modo": "caminar",
+      "segundos": 2.167,
+      "fotogramas": 66,
+      "bucle": true
+    },
+    {
+      "nombre": "trotar",
+      "modo": "trotar",
+      "segundos": 2.0,
+      "fotogramas": 61,
+      "bucle": true
+    },
+    {
+      "nombre": "galopar",
+      "modo": "galopar",
+      "segundos": 1.733,
+      "fotogramas": 53,
+      "bucle": true
+    },
+    {
+      "nombre": "mover_cola",
+      "modo": "quieto",
+      "segundos": 4.0,
+      "fotogramas": 121,
+      "bucle": true,
+      "conductas": [
+        "mover_cola"
+      ]
+    },
+    {
+      "nombre": "sentarse",
+      "modo": "sentarse",
+      "segundos": 1.2,
+      "fotogramas": 37,
+      "bucle": false
+    },
+    {
+      "nombre": "sentado",
+      "modo": "sentado",
+      "segundos": 6.0,
+      "fotogramas": 181,
+      "bucle": true
+    },
+    {
+      "nombre": "levantarse",
+      "modo": "levantarse",
+      "segundos": 1.0,
+      "fotogramas": 31,
+      "bucle": false
+    }
+  ],
+  "fps": 30
+}

@@ -81,11 +81,11 @@ namespace PedalExpress
 
         static readonly string[][] Claves =
         {
-            new[] { "caminar", "walk", "casual" },
+            new[] { "caminar", "walk", "casual", "accion_30" },
             new[] { "correr", "run" },
-            new[] { "saludar", "wave", "hello" },
+            new[] { "saludar", "wave", "hello", "accion_28" },
             new[] { "hablar", "discuss", "talk" },
-            new[] { "aplaudir", "clap" },
+            new[] { "aplaudir", "clap", "accion_35" },
             new[] { "sentarse", "sit" },
             new[] { "levantarse", "arise", "stand" },
             new[] { "quieto", "idle" },
@@ -94,6 +94,7 @@ namespace PedalExpress
             new[] { "olfatear", "sniff" },
             new[] { "cola", "mover_cola", "tail" },
             new[] { "volar", "fly", "flap" },
+            new[] { "despegar", "takeoff", "volar" },
             new[] { "planear", "glide" },
         };
 

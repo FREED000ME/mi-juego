@@ -286,7 +286,7 @@ namespace PedalExpress
             if (meshy != null && ModelosForja.Tiene(meshy))
             {
                 Color tinte = tipo == "taxi" ? new Color(1f, .82f, .15f) : (tipo == "policia" || tipo == "ambulancia" || tipo == "bomberos" || tipo == "escolar" ? Color.white : color);
-                var go = ModelosForja.Objeto(meshy, raiz, L, false, tinte, true);
+                var go = ModelosForja.Objeto(meshy, raiz, L, false, tinte, true, true);
                 if (go != null)
                 {
                     go.transform.localPosition = new Vector3(0, 0, 0);

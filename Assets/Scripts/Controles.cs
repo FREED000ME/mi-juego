@@ -65,11 +65,13 @@ namespace PedalExpress
 
         static float AnguloSensor()
         {
+            // Con Input.compensateSensors (activado) la aceleración ya viene en ejes de la pantalla:
+            // x = derecha de la pantalla, y = arriba de la pantalla, z = hacia afuera.
+            // El volante es el giro del teléfono dentro del plano de la pantalla (como un volante de auto);
+            // inclinarlo hacia adelante o atrás no cambia este ángulo.
             Vector3 a = Input.acceleration;
-            Vector2 g;
-            if (Screen.orientation == ScreenOrientation.LandscapeRight) g = new Vector2(a.y, -a.x);
-            else g = new Vector2(-a.y, a.x); // LandscapeLeft (la habitual)
-            if (g.magnitude < .25f) return calibracion;
+            Vector2 g = new Vector2(a.x, a.y);
+            if (g.magnitude < .2f) return calibracion;
             return Mathf.Atan2(g.x, -g.y) * Mathf.Rad2Deg;
         }
 
@@ -79,6 +81,7 @@ namespace PedalExpress
             if (!sensoresListos)
             {
                 sensoresListos = true;
+                Input.compensateSensors = true;
                 if (SystemInfo.supportsGyroscope) Input.gyro.enabled = true;
                 accBaja = Input.acceleration;
             }
@@ -164,7 +167,7 @@ namespace PedalExpress
             {
                 float ang = Mathf.DeltaAngle(calibracion, AnguloSensor());
                 InclinacionVista = Mathf.Lerp(InclinacionVista, ang, 12f * dt);
-                float g = -InclinacionVista / 32f * Sensibilidad;
+                float g = InclinacionVista / 30f * Sensibilidad;
                 if (Mathf.Abs(InclinacionVista) < 3.5f) g = 0;
                 Giro = Mathf.Clamp(InvertirGiro ? -g : g, -1f, 1f);
 
@@ -175,8 +178,9 @@ namespace PedalExpress
                 {
                     Vector3 grav = Input.gyro.gravity;
                     if (grav.sqrMagnitude > .01f) subida = -Vector3.Dot(Input.gyro.userAcceleration, grav.normalized);
-                    float cabeceo = Screen.orientation == ScreenOrientation.LandscapeRight ? -Input.gyro.rotationRateUnbiased.y : Input.gyro.rotationRateUnbiased.y;
-                    if (cabeceo > 4.5f) subida = Mathf.Max(subida, .6f + (cabeceo - 4.5f) * .12f);
+                    // tirón del teléfono hacia ti (giro rápido sobre el eje horizontal de la pantalla)
+                    float cabeceo = Mathf.Abs(Input.gyro.rotationRateUnbiased.x);
+                    if (cabeceo > 6f) subida = Mathf.Max(subida, .6f + (cabeceo - 6f) * .12f);
                 }
                 else
                 {

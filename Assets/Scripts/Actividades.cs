@@ -634,11 +634,14 @@ namespace PedalExpress
             Medalla m = puntaje >= .82f && e.condicion >= 95f ? Medalla.Diamante : (puntaje >= .65f ? Medalla.Oro : (puntaje >= .45f ? Medalla.Plata : Medalla.Bronce));
             float[] propina = { 0, 0, .1f, .25f, .5f };
             int pago = Mathf.RoundToInt(e.paga * (.6f + .4f * e.condicion / 100f) * (1 + propina[(int)m]));
+            bool conLluvia = Clima.Lloviendo;
+            if (conLluvia) { pago = Mathf.RoundToInt(pago * 1.25f); Progreso.D.lluviaEntregas++; }
             r.titulo = e.mision >= 0 ? historia[e.mision].nombre : "¡Pedido entregado!";
             r.medalla = m;
             r.lineas.Add($"Tiempo restante: {e.restante:0} s de {e.limite:0} s");
             r.lineas.Add($"Estado del pedido: {e.condicion:0} %");
             if (propina[(int)m] > 0) r.lineas.Add($"Propina: {propina[(int)m] * 100:0} %");
+            if (conLluvia) r.lineas.Add("Bono por lluvia: +25 %");
             r.dinero = pago;
             if (e.mision >= 0)
             {

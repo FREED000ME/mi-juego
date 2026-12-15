@@ -31,6 +31,7 @@ namespace PedalExpress
             public Mesh mesh;
             public Material material;
             public Vector3 tam; // tamaño en metros (x ancho, y alto, z largo) ya normalizado
+            public Quaternion? frente;
         }
 
         public static void Registrar(IEnumerable<ModeloForja> lista, Shader sh)
@@ -61,7 +62,10 @@ namespace PedalExpress
             var m = Buscar(nombre);
             if (m == null) return null;
             var piezas = new List<CombineInstance>();
-            Matrix4x4 raizInv = m.modelo.transform.worldToLocalMatrix;
+            // Los FBX de Meshy traen la conversión de ejes (Z arriba -> Y arriba) en la rotación de la raíz:
+            // se conserva la rotación y la escala de la raíz y solo se quita su posición.
+            var raizT = m.modelo.transform;
+            Matrix4x4 raizInv = Matrix4x4.TRS(Vector3.zero, raizT.localRotation, raizT.localScale) * raizT.worldToLocalMatrix;
             foreach (var mf in m.modelo.GetComponentsInChildren<MeshFilter>(true))
                 if (mf.sharedMesh != null)
                     for (int s = 0; s < mf.sharedMesh.subMeshCount; s++)
@@ -115,8 +119,31 @@ namespace PedalExpress
         /// <summary>Rotación extra para que el lado largo del modelo quede sobre Z (autos, bicis, bancas).</summary>
         public static Quaternion LargoEnZ(Malla3D c) => c.tam.x > c.tam.z * 1.1f ? Quaternion.Euler(0, 90, 0) : Quaternion.identity;
 
+        /// <summary>
+        /// Vehículos: el frente suele ser el extremo más bajo (cofre) y la parte trasera la más alta
+        /// (cajuela de SUV, caja de ambulancia, escalera de bomberos). Devuelve un giro de 180° si el
+        /// extremo bajo quedó hacia -Z. Se calcula una vez por modelo.
+        /// </summary>
+        public static Quaternion FrenteAdelante(Malla3D c, Quaternion giroLargo)
+        {
+            if (c.frente.HasValue) return c.frente.Value;
+            var v = c.mesh.vertices;
+            float minZ = float.MaxValue, maxZ = float.MinValue;
+            for (int i = 0; i < v.Length; i++) { float z = (giroLargo * v[i]).z; if (z < minZ) minZ = z; if (z > maxZ) maxZ = z; }
+            float corte = (maxZ - minZ) * .18f;
+            float altoAtras = 0, altoAdelante = 0;
+            for (int i = 0; i < v.Length; i++)
+            {
+                Vector3 p = giroLargo * v[i];
+                if (p.z < minZ + corte) altoAtras = Mathf.Max(altoAtras, p.y);
+                else if (p.z > maxZ - corte) altoAdelante = Mathf.Max(altoAdelante, p.y);
+            }
+            c.frente = altoAdelante <= altoAtras ? Quaternion.identity : Quaternion.Euler(0, 180, 0);
+            return c.frente.Value;
+        }
+
         /// <summary>Objeto con malla del modelo (para cosas que se mueven: autos, bicis, la bolsa de comida).</summary>
-        public static GameObject Objeto(string nombre, Transform padre, float medida, bool porAltura, Color tinte, bool largoEnZ = false)
+        public static GameObject Objeto(string nombre, Transform padre, float medida, bool porAltura, Color tinte, bool largoEnZ = false, bool esVehiculo = false)
         {
             var c = Combinada(nombre);
             if (c == null) return null;
@@ -124,7 +151,9 @@ namespace PedalExpress
             go.transform.SetParent(padre, false);
             var hijo = new GameObject("malla");
             hijo.transform.SetParent(go.transform, false);
-            hijo.transform.localRotation = largoEnZ ? LargoEnZ(c) : Quaternion.identity;
+            var giro = largoEnZ ? LargoEnZ(c) : Quaternion.identity;
+            if (esVehiculo) giro = FrenteAdelante(c, giro) * giro;
+            hijo.transform.localRotation = giro;
             hijo.transform.localScale = EscalaUniforme(c, medida, porAltura);
             hijo.AddComponent<MeshFilter>().sharedMesh = c.mesh;
             var r = hijo.AddComponent<MeshRenderer>();

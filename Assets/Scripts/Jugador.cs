@@ -248,7 +248,7 @@ namespace PedalExpress
             float objetivo = VelObjetivo();
             // pedales: el ritmo (alternar izquierdo y derecho) fija la velocidad meta
             float pedal = Controles.Pedal * (Juego.Instancia != null ? Juego.Instancia.FactorEnergia : 1f);
-            if (Controles.Freno) velocidad = Mathf.MoveTowards(velocidad, 0f, 10f * dt);
+            if (Controles.Freno) velocidad = Mathf.MoveTowards(velocidad, 0f, 10f * Clima.Agarre * dt);
             else if (pedal > .02f)
             {
                 float meta = objetivo * Mathf.Clamp01(.2f + pedal * .9f);
@@ -261,7 +261,7 @@ namespace PedalExpress
 
             // girar alrededor de la normal
             float v = Mathf.Abs(velocidad);
-            float tasa = Mathf.Lerp(150f, 70f, v / 16f) * giroF * agarre;
+            float tasa = Mathf.Lerp(150f, 70f, v / 16f) * giroF * agarre * Clima.Agarre;
             if (v < .5f) tasa = 95f;
             adelante = Quaternion.AngleAxis(Controles.Giro * tasa * dt, normal) * adelante;
 

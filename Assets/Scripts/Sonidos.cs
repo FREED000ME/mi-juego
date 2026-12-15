@@ -10,7 +10,7 @@ namespace PedalExpress
         const int F = 22050;
         readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         readonly List<AudioSource> fuentes = new List<AudioSource>();
-        AudioSource viento, sirena;
+        AudioSource viento, sirena, lluvia;
         int siguiente;
         public static float Volumen = 1f;
         static System.Random rnd = new System.Random(5);
@@ -41,10 +41,15 @@ namespace PedalExpress
 
             viento = gameObject.AddComponent<AudioSource>();
             viento.clip = clips["viento"]; viento.loop = true; viento.volume = 0; viento.Play();
+            Crear("lluvia", 2f, (t, k) => Ruido() * .22f + (Random01() > .9985f ? Ruido() * .6f : 0f));
+            lluvia = gameObject.AddComponent<AudioSource>();
+            lluvia.clip = clips["lluvia"]; lluvia.loop = true; lluvia.volume = 0; lluvia.Play();
             sirena = gameObject.AddComponent<AudioSource>();
             sirena.clip = clips["sirena"]; sirena.loop = true; sirena.volume = 0; sirena.Play();
         }
 
+        static float Random01() => (float)rnd.NextDouble();
+        public static void Lluvia(float v) { if (inst != null && inst.lluvia != null) inst.lluvia.volume = Mathf.Clamp01(v) * .45f * Volumen; }
         static float Ruido() => (float)(rnd.NextDouble() * 2 - 1);
         static float Env(float t, float ataque, float dur) => t < ataque ? t / ataque : Mathf.Clamp01(1 - (t - ataque) / Mathf.Max(.001f, dur - ataque));
         static float Cuadrada(float f, float t) => Mathf.Sin(2 * Mathf.PI * f * t) > 0 ? 1 : -1;

@@ -315,6 +315,7 @@ namespace PedalExpress
 
             // reloj y botones
             Texto(new Rect(W - 330, 12, 120, 40), juego.tiempo.Reloj, sGrande, juego.tiempo.EsDeNoche ? new Color(.7f, .8f, 1f) : Color.white);
+            if (Clima.Lloviendo) Texto(new Rect(W - 330, 48, 160, 24), "Lluvia  +25 %", sChico, new Color(.55f, .75f, 1f));
             if (GUI.Button(new Rect(W - 66, 10, 56, 48), "II", sBotonChico)) Abrir(Panel.Pausa);
             if (GUI.Button(new Rect(W - 196, 10, 124, 48), "Pedidos", sBotonChico)) Abrir(Panel.Telefono);
             Minimapa(new Rect(W - 236, 66, 226, 226));
@@ -499,7 +500,7 @@ namespace PedalExpress
                 var m = GUI.matrix;
                 GUI.color = new Color(1, 1, 1, .25f);
                 GUI.DrawTexture(new Rect(cv.x - u * .5f, cv.y - u * .5f, u, u), tAnillo);
-                GUIUtility.RotateAroundPivot(-Controles.InclinacionVista, cv);
+                GUIUtility.RotateAroundPivot(Controles.InclinacionVista, cv);
                 GUI.color = new Color(1f, .85f, .3f, .8f);
                 GUI.DrawTexture(new Rect(cv.x - u * .06f, cv.y - u * .5f, u * .12f, u * .22f), tBlanco);
                 GUI.matrix = m;
@@ -892,7 +893,7 @@ namespace PedalExpress
 
         void Ajustes()
         {
-            var r = Ventana(700, 660, "Ajustes");
+            var r = Ventana(700, 730, "Ajustes");
             if (BotonCerrar(r)) { Abrir(Panel.Pausa); return; }
             float y = r.y + 80;
             if (GUI.Button(new Rect(r.x + 40, y, (r.width - 100) * .5f, 52), "Control: " + (Controles.ModoBotones ? "Botones" : "Giroscopio"), sBotonChico))
@@ -912,7 +913,10 @@ namespace PedalExpress
             string[] q = { "Baja", "Media", "Alta" };
             for (int i = 0; i < 3; i++)
                 if (GUI.Button(new Rect(r.x + 220 + i * 140, y, 130, 48), q[i], Progreso.D.calidad == i ? sBoton : sBotonChico)) { Progreso.D.calidad = i; juego.AplicarCalidad(); Progreso.Guardar(); }
-            y += 76;
+            y += 66;
+            if (GUI.Button(new Rect(r.x + 40, y, r.width - 80, 52), "Vibración al chocar: " + (Progreso.D.vibracion ? "SÍ" : "NO"), sBotonChico))
+            { Progreso.D.vibracion = !Progreso.D.vibracion; Progreso.Guardar(); if (Progreso.D.vibracion) Juego.Vibrar(); }
+            y += 70;
             if (!confirmarBorrar) { if (GUI.Button(new Rect(r.x + 40, y, r.width - 80, 52), "Borrar progreso", sBotonChico)) confirmarBorrar = true; }
             else if (GUI.Button(new Rect(r.x + 40, y, r.width - 80, 52), "¿Seguro? Toca otra vez para borrar todo", sBoton))
             { Progreso.Borrar(); juego.AplicarEquipo(); confirmarBorrar = false; juego.Notificar("Progreso borrado", Color.white); }
