@@ -1,0 +1,235 @@
+{
+  "forja3d": 1,
+  "personaje": true,
+  "esqueleto": "meshy",
+  "biblioteca": false,
+  "rutina": [
+    {
+      "texto": "quieto",
+      "accion": {
+        "id": 0,
+        "nombre": "Idle"
+      },
+      "repeticiones": 1,
+      "duracion_s": null,
+      "tempo": 1,
+      "clip": "idle"
+    },
+    {
+      "texto": "camina",
+      "accion": {
+        "id": 30,
+        "nombre": "Casual_Walk"
+      },
+      "repeticiones": 1,
+      "duracion_s": null,
+      "tempo": 1,
+      "clip": "accion_30"
+    },
+    {
+      "texto": "saluda con la mano",
+      "accion": {
+        "id": 28,
+        "nombre": "Big_Wave_Hello"
+      },
+      "repeticiones": 1,
+      "duracion_s": null,
+      "tempo": 1,
+      "clip": "accion_28"
+    },
+    {
+      "texto": "aplaude",
+      "accion": {
+        "id": 35,
+        "nombre": "Clapping_Run"
+      },
+      "repeticiones": 1,
+      "duracion_s": null,
+      "tempo": 1,
+      "clip": "accion_35"
+    }
+  ],
+  "naturalidad": {
+    "respiracion_rpm": 12,
+    "respiracion_amp": 1.6,
+    "sacadas_hz": 2.2,
+    "sacada_amp": 1.2,
+    "mirada_adelanto_s": 0.2,
+    "temblor_hz": 6,
+    "temblor_amp": 0.08,
+    "inercia": 0.45,
+    "lateralidad": "derecha",
+    "asimetria": 0.08,
+    "fatiga_por_rep": 0.03,
+    "variacion_tempo": 0.04,
+    "anticipacion_s": 0.12,
+    "pausa_entre_s": 0.35,
+    "balanceo_peso": 1.8,
+    "naturalidad": 0.6,
+    "rasgos": [
+      "mayor",
+      "tranquilo"
+    ]
+  },
+  "matriz": {
+    "capas": [
+      "respiracion",
+      "sacadas",
+      "temblor",
+      "inercia",
+      "balanceo"
+    ],
+    "filas": [
+      {
+        "grupo": "cadera",
+        "huesos": [
+          "Hips"
+        ],
+        "pesos": [
+          0,
+          0,
+          0,
+          0.06,
+          0.6
+        ]
+      },
+      {
+        "grupo": "columna",
+        "huesos": [
+          "Spine",
+          "Spine01"
+        ],
+        "pesos": [
+          0.36,
+          0,
+          0,
+          0.12,
+          0.24
+        ]
+      },
+      {
+        "grupo": "pecho",
+        "huesos": [
+          "Spine02"
+        ],
+        "pesos": [
+          0.6,
+          0,
+          0,
+          0.18,
+          0.12
+        ]
+      },
+      {
+        "grupo": "cuello",
+        "huesos": [
+          "neck"
+        ],
+        "pesos": [
+          0.18,
+          0.24,
+          0,
+          0.36,
+          0.06
+        ]
+      },
+      {
+        "grupo": "cabeza",
+        "huesos": [
+          "Head"
+        ],
+        "pesos": [
+          0.09,
+          0.6,
+          0.06,
+          0.48,
+          0
+        ]
+      },
+      {
+        "grupo": "hombros",
+        "huesos": [
+          "LeftShoulder",
+          "RightShoulder"
+        ],
+        "pesos": [
+          0.3,
+          0,
+          0.06,
+          0.24,
+          0
+        ]
+      },
+      {
+        "grupo": "brazos",
+        "huesos": [
+          "LeftArm",
+          "RightArm",
+          "LeftForeArm",
+          "RightForeArm"
+        ],
+        "pesos": [
+          0.06,
+          0,
+          0.24,
+          0.3,
+          0
+        ]
+      },
+      {
+        "grupo": "manos",
+        "huesos": [
+          "LeftHand",
+          "RightHand"
+        ],
+        "pesos": [
+          0,
+          0,
+          0.6,
+          0.54,
+          0
+        ]
+      },
+      {
+        "grupo": "piernas",
+        "huesos": [
+          "LeftUpLeg",
+          "RightUpLeg",
+          "LeftLeg",
+          "RightLeg"
+        ],
+        "pesos": [
+          0,
+          0,
+          0.03,
+          0.06,
+          0.18
+        ]
+      }
+    ]
+  },
+  "archivos": [
+    {
+      "nombre": "personaje",
+      "tipo": "modelo"
+    },
+    {
+      "nombre": "caminar",
+      "tipo": "animacion"
+    },
+    {
+      "nombre": "correr",
+      "tipo": "animacion"
+    },
+    {
+      "nombre": "idle+accion_30+accion_28+accion_35",
+      "tipo": "animacion",
+      "clips": [
+        "idle",
+        "accion_30",
+        "accion_28",
+        "accion_35"
+      ]
+    }
+  ]
+}
