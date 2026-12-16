@@ -106,7 +106,7 @@ namespace PedalExpress
                 mt.Caja(Matrix4x4.TRS(new Vector3(0, .22f, 0), Quaternion.identity, new Vector3(.44f, .44f, .32f)), a.mochila);
                 mt.Caja(Matrix4x4.TRS(new Vector3(0, .22f, -.162f), Quaternion.identity, new Vector3(.3f, .1f, .01f)), Color.white, Tipo.Neon);
                 mochila = new GameObject("Mochila");
-                mochila.AddComponent<MeshFilter>().sharedMesh = mt.Crear();
+                mochila.AddComponent<MeshFilter>().sharedMesh = mt.Crear("Mochila");
                 mochila.AddComponent<MeshRenderer>().sharedMaterial = Mundo.matCiudad;
             }
             if (mochila == null) return;
