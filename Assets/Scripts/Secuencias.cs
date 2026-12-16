@@ -74,6 +74,7 @@ namespace PedalExpress
         Actor Repartidor()
         {
             var a = Actor.Crear("repartidor", null, 1.75f, Color.white, juego.AtuendoActual().playera);
+            if (a.esMeshy) Jinete.AplicarAtuendo(a.gameObject, juego.AtuendoActual());
             temporales.Add(a.gameObject);
             return a;
         }
@@ -84,6 +85,7 @@ namespace PedalExpress
             if (l.tipo == "escuela") i = 3;
             else if (l.nombre != null && (l.nombre.Contains("Oficina") || l.nombre.Contains("Edificio"))) i = 2;
             var a = Actor.Crear(Clientes[i], null, i == 1 ? 1.68f : 1.7f, Color.white, RopaProc[i]);
+            if (a.esMeshy) ModelosForja.VariarAlAzar(a.gameObject);
             temporales.Add(a.gameObject);
             return a;
         }

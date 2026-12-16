@@ -280,11 +280,12 @@ namespace PedalExpress
                 var pe = go.AddComponent<Peaton>();
                 string[] humanos = { "clienta", "senor-mayor", "oficinista", "maestra" };
                 string h = humanos[Random.Range(0, humanos.Length)];
-                int conMeshy = 0;
-                foreach (var x in Lista) if (x != null && x.actor != null) conMeshy++;
-                if (conMeshy < 8 && ModelosForja.Tiene(h))
+                // solo personas de Meshy si hay alguna: la misma persona con otra ropa y otra piel
+                if (!ModelosForja.Tiene(h)) foreach (var alt in humanos) if (ModelosForja.Tiene(alt)) { h = alt; break; }
+                if (ModelosForja.Tiene(h))
                 {
-                    pe.actor = Actor.Crear(h, go.transform, Random.Range(1.62f, 1.8f), Color.HSVToRGB(Random.value, Random.Range(0f, .35f), 1f), Color.white);
+                    pe.actor = Actor.Crear(h, go.transform, Random.Range(1.6f, 1.82f), Color.white, Color.white);
+                    if (pe.actor.esMeshy) ModelosForja.VariarAlAzar(pe.actor.gameObject);
                     pe.Iniciar(d, e, Random.value < .5f ? e.a : e.b, f, Random.value < .5f ? -1f : 1f);
                     Lista.Add(pe);
                     return;

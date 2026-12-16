@@ -79,6 +79,7 @@ namespace PedalExpress
                 Juego.Instancia.Notificar("Empieza a llover: el piso resbala, pero las entregas pagan +25 %", new Color(.55f, .75f, 1f));
             }
             Sonidos.Lluvia(Lluvia);
+            Shader.SetGlobalFloat("_Nubosidad", Lluvia);
         }
 
         /// <summary>Para probar o para una misión: fuerza lluvia (1) o cielo seco (0).</summary>

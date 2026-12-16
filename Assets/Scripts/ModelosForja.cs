@@ -142,8 +142,33 @@ namespace PedalExpress
             return c.frente.Value;
         }
 
+        /// <summary>
+        /// Bicis: el manubrio es lo más ancho en la parte alta; ese extremo debe quedar hacia +Z (adelante).
+        /// </summary>
+        public static Quaternion FrenteBici(Malla3D c, Quaternion giroLargo)
+        {
+            if (c.frente.HasValue) return c.frente.Value;
+            var v = c.mesh.vertices;
+            float maxY = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
+            for (int i = 0; i < v.Length; i++) { var p = giroLargo * v[i]; maxY = Mathf.Max(maxY, p.y); minZ = Mathf.Min(minZ, p.z); maxZ = Mathf.Max(maxZ, p.z); }
+            float minY = float.MaxValue;
+            for (int i = 0; i < v.Length; i++) minY = Mathf.Min(minY, (giroLargo * v[i]).y);
+            float corteY = minY + (maxY - minY) * .72f, medioZ = (minZ + maxZ) * .5f;
+            float aMin = float.MaxValue, aMax = float.MinValue, bMin = float.MaxValue, bMax = float.MinValue;
+            for (int i = 0; i < v.Length; i++)
+            {
+                var p = giroLargo * v[i];
+                if (p.y < corteY) continue;
+                if (p.z > medioZ) { aMin = Mathf.Min(aMin, p.x); aMax = Mathf.Max(aMax, p.x); }
+                else { bMin = Mathf.Min(bMin, p.x); bMax = Mathf.Max(bMax, p.x); }
+            }
+            float anchoAdelante = aMax > aMin ? aMax - aMin : 0, anchoAtras = bMax > bMin ? bMax - bMin : 0;
+            c.frente = anchoAdelante >= anchoAtras ? Quaternion.identity : Quaternion.Euler(0, 180, 0);
+            return c.frente.Value;
+        }
+
         /// <summary>Objeto con malla del modelo (para cosas que se mueven: autos, bicis, la bolsa de comida).</summary>
-        public static GameObject Objeto(string nombre, Transform padre, float medida, bool porAltura, Color tinte, bool largoEnZ = false, bool esVehiculo = false)
+        public static GameObject Objeto(string nombre, Transform padre, float medida, bool porAltura, Color tinte, bool largoEnZ = false, bool esVehiculo = false, bool esBici = false)
         {
             var c = Combinada(nombre);
             if (c == null) return null;
@@ -153,6 +178,7 @@ namespace PedalExpress
             hijo.transform.SetParent(go.transform, false);
             var giro = largoEnZ ? LargoEnZ(c) : Quaternion.identity;
             if (esVehiculo) giro = FrenteAdelante(c, giro) * giro;
+            else if (esBici) giro = FrenteBici(c, giro) * giro;
             hijo.transform.localRotation = giro;
             hijo.transform.localScale = EscalaUniforme(c, medida, porAltura);
             hijo.AddComponent<MeshFilter>().sharedMesh = c.mesh;
@@ -166,6 +192,32 @@ namespace PedalExpress
         }
 
         /// <summary>Copia animada (personas y animales): instancia el FBX con su esqueleto y le pone el material.</summary>
+        /// <summary>Tonos de piel (multiplican la piel del modelo) para variar a la misma persona.</summary>
+        public static readonly Color[] Pieles =
+        {
+            new Color(1.12f, 1.05f, 1.0f), Color.white, new Color(.88f, .78f, .7f),
+            new Color(.72f, .58f, .48f), new Color(.55f, .42f, .34f), new Color(.42f, .32f, .26f),
+        };
+
+        /// <summary>Cambia ropa (giro de tono y saturación) y piel de un modelo animado ya creado.</summary>
+        public static void Variar(GameObject go, float tonoRopa, float satRopa, Color piel)
+        {
+            if (go == null) return;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                var m = r.sharedMaterial;
+                if (m == null) continue;
+                m.SetFloat("_TonoRopa", Mathf.Repeat(tonoRopa, 1f));
+                m.SetFloat("_SatRopa", satRopa);
+                m.SetColor("_Piel", piel);
+            }
+        }
+
+        public static void VariarAlAzar(GameObject go)
+        {
+            Variar(go, Random.value < .25f ? 0f : Random.value, Random.Range(.6f, 1.35f), Pieles[Random.Range(0, Pieles.Length)]);
+        }
+
         public static GameObject Animado(string nombre, Transform padre, float altura, Color tinte)
         {
             var m = Buscar(nombre);

@@ -39,6 +39,14 @@ Shader "PedalExpress/Ciudad"
             }
 
             float hash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+            float _Nubosidad;
+            float ruido(float2 x)
+            {
+                float2 i = floor(x), f = frac(x);
+                f = f * f * (3.0 - 2.0 * f);
+                return lerp(lerp(hash(i), hash(i + float2(1, 0)), f.x), lerp(hash(i + float2(0, 1)), hash(i + float2(1, 1)), f.x), f.y);
+            }
+            float fbm3(float2 p) { return ruido(p) * 0.5 + ruido(p * 2.07 + 5.3) * 0.3 + ruido(p * 4.13 + 9.1) * 0.2; }
 
             fixed4 frag (v2f i) : SV_Target
             {
@@ -63,9 +71,49 @@ Shader "PedalExpress/Ciudad"
                 }
                 else if (tipo > 1.5 && tipo < 2.5) { emis = base * (0.1 + 1.3 * _Noche); }
                 else if (tipo > 2.5 && tipo < 3.5) { emis = base * (0.55 + 0.5 * _Noche); }
-                else if (tipo > 3.5 && tipo < 4.5) { base *= 0.88 + 0.22 * hash(floor(i.wpos.xz * 2.5)); }
-                else if (tipo > 4.5) { base *= 0.84 + 0.3 * hash(floor(i.wpos.xz * 1.2)); }
-                float3 c2 = base * (_LightColor0.rgb * dif + amb) + emis;
+                float3 extra = 0;
+                float distCam = distance(_WorldSpaceCameraPos, i.wpos);
+                float detalle = saturate(1.0 - distCam / 90.0);   // el grano fino se apaga a lo lejos (sin parpadeo)
+                if (tipo > 3.5 && tipo < 4.5)
+                {
+                    // asfalto: grano de agregado, manchas de alquitrán, parches y grietas finas
+                    float2 w = i.wpos.xz;
+                    float grano = lerp(0.5, hash(floor(w * 38.0)), detalle);
+                    float piedras = step(0.93, hash(floor(w * 22.0) + 3.7)) * detalle;
+                    float manchas = fbm3(w * 0.18);
+                    float parche = smoothstep(0.62, 0.66, ruido(w * 0.06 + 31.0));
+                    float grieta = (1.0 - smoothstep(0.0, 0.025, abs(ruido(w * 0.35 + 7.0) - 0.5))) * smoothstep(0.55, 0.7, ruido(w * 0.11 + 2.0)) * detalle;
+                    base *= 0.78 + 0.16 * grano + 0.22 * manchas;
+                    base = lerp(base, base * 0.72, parche);           // parche de asfalto nuevo, más oscuro
+                    base += piedras * 0.07;
+                    base *= 1.0 - grieta * 0.55;
+                    // mojado: más oscuro, brillo del sol y charcos que reflejan el cielo
+                    float mojado = _Nubosidad;
+                    float charco = smoothstep(0.58, 0.64, fbm3(w * 0.09 + 13.0)) * mojado;
+                    base *= 1.0 - 0.35 * mojado;
+                    float3 v = normalize(_WorldSpaceCameraPos - i.wpos);
+                    float3 hv = normalize(v + normalize(_WorldSpaceLightPos0.xyz));
+                    float brillo = pow(saturate(dot(n, hv)), lerp(24.0, 180.0, max(mojado, charco)));
+                    float fres = pow(1.0 - saturate(v.y), 4.0);
+                    extra = _LightColor0.rgb * brillo * (0.08 + 0.9 * max(mojado * 0.4, charco)) + _AmbCielo.rgb * fres * (0.04 + 0.6 * charco);
+                }
+                else if (tipo > 4.5)
+                {
+                    // pasto: parches de verde amarillento y verde oscuro, mechones y tréboles, algo de tierra
+                    float2 w = i.wpos.xz;
+                    float grande = fbm3(w * 0.12);
+                    float medio = ruido(w * 0.9);
+                    float hojas = lerp(0.5, hash(floor(w * 30.0)) * 0.6 + hash(floor(w * float2(55.0, 14.0))) * 0.4, detalle);
+                    float3 seco = float3(0.55, 0.6, 0.25), fresco = float3(0.2, 0.45, 0.14), oscuro = float3(0.1, 0.28, 0.09);
+                    float3 g = lerp(fresco, seco, smoothstep(0.45, 0.75, grande));
+                    g = lerp(g, oscuro, smoothstep(0.55, 0.85, medio) * 0.6);
+                    float tierra = smoothstep(0.72, 0.78, ruido(w * 0.25 + 50.0));
+                    g = lerp(g, float3(0.36, 0.27, 0.17), tierra * 0.7);
+                    float lumBase = dot(base, float3(0.3, 0.59, 0.11)) / 0.4;
+                    base = g * (0.75 + 0.5 * hojas) * clamp(lumBase, 0.7, 1.3);
+                    base *= 1.0 - 0.2 * _Nubosidad;
+                }
+                float3 c2 = base * (_LightColor0.rgb * dif + amb) + emis + extra;
                 UNITY_APPLY_FOG(i.fogCoord, c2);
                 return fixed4(c2, 1);
             }

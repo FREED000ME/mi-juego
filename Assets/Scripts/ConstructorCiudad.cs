@@ -900,8 +900,68 @@ namespace PedalExpress
                 Arbol(p, R(.9f, 1.3f));
             }
             for (int k = 0; k < 4; k++) Banca(W(new Vector3(k < 2 ? -3.5f : 3.5f, .1f, (k % 2 == 0 ? -1 : 1) * 14)), WR(k < 2 ? 90 : -90));
+            // jardineras de flores en cada cuadrante y un anillo alrededor de la fuente
+            float dj = Mathf.Min(10f, semi * .35f);
+            Flores(new Vector3(dj, 0, -dj), 3.2f, 34);
+            Flores(new Vector3(-dj, 0, dj), 3.2f, 34);
+            Flores(new Vector3(dj * 1.6f, 0, dj * .5f), 2.4f, 22);
+            Flores(new Vector3(-dj * 1.6f, 0, -dj * .5f), 2.4f, 22);
+            AnilloFlores(5.2f, 6.4f, 48);
             Rampa_(new Vector3(-16, 0, -16), 5, 5, 1.2f, 45, Pasto * .9f);
             Rampa_(new Vector3(16, 0, 16), 5, 5, 1.2f, 225, Pasto * .9f);
+        }
+
+        static readonly Color[] ColoresFlor =
+        {
+            new Color(.95f, .15f, .2f), new Color(1f, .85f, .1f), new Color(.65f, .25f, .85f), new Color(.98f, .98f, .95f),
+            new Color(1f, .45f, .7f), new Color(1f, .5f, .1f), new Color(.3f, .45f, .95f),
+        };
+        static readonly Color Tallo = new Color(.2f, .45f, .15f), TierraJardin = new Color(.32f, .22f, .14f);
+
+        /// <summary>Una flor: tallo, hojas y corola (dos pétalos cruzados) con su centro.</summary>
+        static void Flor(Malla m, Vector3 p, Color col)
+        {
+            float alto = R(.25f, .55f);
+            float giro = R(0, 90);
+            Quaternion q = Quaternion.Euler(R(-8, 8), giro, R(-8, 8));
+            m.Caja(Matrix4x4.TRS(p + q * new Vector3(0, alto * .5f, 0), q, new Vector3(.025f, alto, .025f)), Tallo);
+            m.Caja(Matrix4x4.TRS(p + q * new Vector3(.05f, alto * .3f, 0), q * Quaternion.Euler(0, 0, -35), new Vector3(.1f, .012f, .05f)), Tallo * 1.15f);
+            float t = R(.1f, .18f);
+            Vector3 cab = p + q * new Vector3(0, alto, 0);
+            m.Caja(Matrix4x4.TRS(cab, q, new Vector3(t, .03f, t * .45f)), col);
+            m.Caja(Matrix4x4.TRS(cab, q * Quaternion.Euler(0, 90, 0), new Vector3(t, .03f, t * .45f)), col * .92f);
+            m.Caja(Matrix4x4.TRS(cab + Vector3.up * .02f, q, new Vector3(.045f, .03f, .045f)), new Color(1f, .8f, .15f));
+        }
+
+        /// <summary>Jardinera redonda de flores (posición local del lugar).</summary>
+        static void Flores(Vector3 local, float radio, int n)
+        {
+            Vector3 c = W(local);
+            var t = T(c).opaco;
+            t.Cilindro(Matrix4x4.TRS(c + Vector3.up * .06f, Quaternion.identity, new Vector3(radio * 2f, .12f, radio * 2f) * mEsc), 10, TierraJardin);
+            // borde de piedra
+            t.Tubo(c + Vector3.up * .13f, c + Vector3.up * .14f, radio * mEsc + .05f, new Color(.6f, .58f, .55f), 10);
+            int paleta = rnd.Next(ColoresFlor.Length);
+            for (int k = 0; k < n; k++)
+            {
+                float a = R(0, Mathf.PI * 2), r = Mathf.Sqrt(R(0, 1)) * (radio - .25f) * mEsc;
+                Vector3 p = c + new Vector3(Mathf.Cos(a) * r, .12f, Mathf.Sin(a) * r);
+                // dos o tres colores por jardinera, como las plantadas a mano
+                Color col = ColoresFlor[(paleta + (rnd.Next(3) == 0 ? 2 : 0) + (k % 2)) % ColoresFlor.Length];
+                Flor(t, p, col * R(.85f, 1.1f));
+            }
+        }
+
+        static void AnilloFlores(float r0, float r1, int n)
+        {
+            for (int k = 0; k < n; k++)
+            {
+                float a = R(0, Mathf.PI * 2), r = R(r0, r1);
+                Vector3 l = new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
+                if (Mathf.Abs(l.x) < 2.6f || Mathf.Abs(l.z) < 2.6f) continue;   // no sobre los caminos
+                Vector3 p = W(l) + Vector3.up * .1f;
+                Flor(T(p).opaco, p, ColoresFlor[rnd.Next(ColoresFlor.Length)]);
+            }
         }
 
         static void Plaza()

@@ -68,6 +68,7 @@ namespace PedalExpress
         public Transform pivote;
         public BiciVisual bici;
         public CiclistaVisual ciclista;
+        public Jinete jinete;
         Light faro;
         float anguloRuedas, anguloBielas, inclinacion, direccionVisual;
         float bamboleo;
@@ -125,9 +126,14 @@ namespace PedalExpress
             {
                 foreach (var r in bici.raiz.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
                 float largo = f == "bmx" ? 1.55f : (f == "fat" ? 1.85f : 1.75f);
-                var go = ModelosForja.Objeto(meshy, bici.raiz, largo, false, colorBici, true);
+                var go = ModelosForja.Objeto(meshy, bici.raiz, largo, false, colorBici, true, false, true);
                 if (go != null && f == "fat") go.transform.localScale = new Vector3(1.4f, 1f, 1f);
             }
+            // repartidor de Meshy montado (IK a pedales y manubrio); si no existe, queda el hecho por código
+            jinete = Jinete.Crear(ciclista.raiz, bici, atuendo);
+            if (jinete != null)
+                foreach (var r in ciclista.raiz.GetComponentsInChildren<Renderer>(true))
+                    if (!r.transform.IsChildOf(jinete.modelo)) r.enabled = false;
             faro.transform.SetParent(bici.faro, false);
             faro.transform.localPosition = Vector3.zero;
             faro.transform.localRotation = Quaternion.Euler(8, 0, 0);
@@ -620,6 +626,12 @@ namespace PedalExpress
                 if (enManual || (!EnSuelo && poseActiva)) c += new Vector3(0, .05f, -.15f);
                 Modelos.Pierna(ciclista.musloD, ciclista.espinillaD, c + new Vector3(.1f, 0, 0), pd);
                 Modelos.Pierna(ciclista.musloI, ciclista.espinillaI, c + new Vector3(-.1f, 0, 0), pi);
+                if (jinete != null)
+                {
+                    bool sueltaPies = poseActiva && poseNombre != "Sin manos";
+                    bool sueltaManos = poseActiva && poseNombre != "Can-can";
+                    jinete.Actualizar(pi, pd, sueltaPies, sueltaManos, dt);
+                }
             }
 
             // inclinación, trucos y manual
