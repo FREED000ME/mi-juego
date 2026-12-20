@@ -79,7 +79,6 @@ public static class Prueba
             for (int v = 0; v < 6; v++) Mision(v % 3, v / 3);
             Galas(); j.Ir(Estado.Portada); j.Despegar(); j.entrada.piloto = (e, dt) => { e.eje = new Vector2(Mathf.Sin(j.tiempo * .5f) * .4f, 0); e.gas = .6f; };
             for (int a = 0; a < Armas.D.Length; a++) { for (int i = 0; i < 60 * 5; i++) j.Tick(1 / 60f); j.nave.casco = 100; if (a < 2) { if (a == 1) j.armas.Cambiar(); } else j.armas.Recoger(a); for (int i = 0; i < 34; i++) j.Tick(1 / 60f); Foto("mira_" + (a + 1)); }
-        }
             // el mismo camino que usa el teléfono: mundo a resolución reducida → cámara final → pantalla
             Pantalla.fijoU = 2; var cal = new Calidad(j.transform, j.cam); cal.Aplicar(); var chica = j.cam.targetTexture; Di("calidad: " + chica.width + "x" + chica.height); j.ui.canvas.enabled = false; Medir("mundo_a_" + chica.height + "p"); cal.Final.targetTexture = rt; cal.Final.aspect = W / (float)H; cal.Tick(.016f, false); cal.Final.Render(); Guardar("resolucion_telefono"); cal.Final.targetTexture = null;
         }
