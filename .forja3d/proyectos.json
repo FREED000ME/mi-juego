@@ -1,5 +1,5 @@
 {
-  "activo": "pedal-express",
+  "activo": "chatarra-celeste",
   "proyectos": [
     {
       "repo": "FREED000ME/mi-juego",
@@ -67,6 +67,13 @@
       "rama": "pedal-express",
       "tipo": "basica",
       "genero": "mundo abierto en bici"
+    },
+    {
+      "repo": "FREED000ME/mi-juego",
+      "nombre": "chatarra-celeste",
+      "rama": "chatarra-celeste",
+      "tipo": "basica",
+      "genero": "disparos aéreos en primera persona"
     }
   ]
 }
