@@ -50,7 +50,14 @@ namespace Chatarra
                 return (Mathf.Exp(-p * 7) * (S(72 + cil * 9, p / 18f * 1.6f) + lp2 * .9f) * (cil == 2 ? 1 : .7f)) * .6f;
             });
             Hacer("viento", 2f, (t, k) => { lp = Mathf.Lerp(lp, N(), .05f); return lp * 1.2f * (.7f + .3f * S(.5f, t)); });
-            Musica();
+            Hacer("salpica", .6f, (t, k) => { lp = Mathf.Lerp(lp, N(), .12f + .5f * k); return lp * 1.5f * Mathf.Exp(-t * 6) * Mathf.Min(1, t * 40); });
+            Hacer("arpon", .5f, (t, k) => (S(330 - 260 * t, t) * .4f + N() * .5f) * Mathf.Exp(-t * 20) + S(1900 + 300 * S(31, t), t) * .10f * Mathf.Exp(-t * 6));
+            Hacer("mejora", 1.1f, (t, k) => { int q = Mathf.Min(4, (int)(t / .11f)); float u = t - q * .11f; return (S(Midi(62 + new[] { 0, 7, 12, 16, 19 }[q]), t) * .35f + N() * .15f * Mathf.Exp(-u * 60)) * Mathf.Exp(-u * 4); });
+            // la nana de Remedios: cinco notas. Como silbato de vapor y como canto
+            int[] cinco = { 62, 69, 67, 65, 60 }; float[] cae = { 0, .75f, 1.25f, 1.5f, 2.5f, 4.2f };
+            Hacer("nana", 4.2f, (t, k) => { int q = 0; while (q < 4 && t >= cae[q + 1]) q++; float u = t - cae[q], f = Midi(cinco[q] + 12); lp = Mathf.Lerp(lp, N(), .3f); return (S(f, t) * .34f + S(f * 1.5f, t) * .12f + S(f * 2.01f, t) * .10f + lp * .10f) * Mathf.Min(1, u * 14) * Mathf.Clamp01((cae[q + 1] - t) * 6); });
+            Hacer("silbato", 1.8f, (t, k) => { lp = Mathf.Lerp(lp, N(), .3f); return (S(147, t) * .4f + S(220, t) * .3f + S(294.8f, t) * .2f + lp * .3f) * Mathf.Min(1, t * 8) * Mathf.Clamp01((1.8f - t) * 4); });
+            Musica(); MusicaMar();
 
             voces = new AudioSource[10];
             for (int i = 0; i < 10; i++) { voces[i] = go.AddComponent<AudioSource>(); voces[i].playOnAwake = false; }
@@ -84,6 +91,24 @@ namespace Chatarra
             for (int i = 0; i < total; i++) d[i] *= .8f / max;
             var clip = AudioClip.Create("musica", total, 1, SR, false); clip.SetData(d, 0); clips["musica"] = clip;
         }
+        /// <summary>Mar de Grúas: acordeón de puerto en tres tiempos, sonar, cadenas y la misma nana.</summary>
+        static void MusicaMar()
+        {
+            float paso = 60 / 132f; int pasos = 48, total = (int)(pasos * paso * SR); var d = new float[total]; int[][] ac = { new[] { 38, 57, 62, 65 }, new[] { 43, 58, 62, 67 }, new[] { 45, 57, 61, 64 }, new[] { 38, 57, 62, 65 } };
+            for (int p = 0; p < pasos; p++)
+            {
+                int c0 = (int)(p * paso * SR); var a = ac[p / 6 % 4]; if (p % 3 == 0) Cuerda(d, c0, Midi(a[0] + (p % 6 == 3 ? 7 : 0)), .34f, .994f); else for (int i = 1; i < 4; i++) Fuelle(d, c0, Midi(a[i]), .045f, paso * .55f);
+                if (p % 12 == 6) for (int i = 0; i < SR; i++) d[(c0 + i) % total] += S(1174, i / (float)SR) * .07f * Mathf.Exp(-i / (float)SR * 4.5f); if (p % 6 == 5) Lata(d, c0, 2600, .07f);
+            }
+            int[] tiempo = { 0, 3, 5, 6, 9 }, nota = { 62, 69, 67, 65, 60 }; float[] dur = { 2.8f, 1.8f, .9f, 2.8f, 3.2f };
+            for (int v = 0; v < 2; v++) for (int i = 0; i < 5; i++) Fuelle(d, (int)((v * 24 + 12 + tiempo[i]) * paso * SR), Midi(nota[i] + 12), v == 0 ? .13f : .09f, dur[i] * paso);
+            float max = .01f; for (int i = 0; i < total; i++) max = Mathf.Max(max, Mathf.Abs(d[i])); for (int i = 0; i < total; i++) d[i] *= .8f / max; var clip = AudioClip.Create("musica_mar", total, 1, SR, false); clip.SetData(d, 0); clips["musica_mar"] = clip;
+        }
+        static void Fuelle(float[] d, int c0, float f, float vol, float dur)
+        {
+            int n = (int)((dur + .08f) * SR); for (int i = 0; i < n; i++) { float t = i / (float)SR, e = Mathf.Min(1, t * 22) * Mathf.Clamp01((dur + .08f - t) * 12), x = 0; for (int h = 1; h < 6; h++) x += (S(f * h, t) + S(f * h * 1.006f, t)) / (h * 1.4f); d[(c0 + i) % d.Length] += x * vol * e; }
+        }
+        public static void Tema(bool mar) { if (musica == null) return; var c = clips[mar ? "musica_mar" : "musica"]; if (musica.clip == c) return; musica.clip = c; musica.Play(); }
         static void Cuerda(float[] d, int c0, float f, float vol, float apaga)
         {
             int n = Mathf.Max(2, (int)(SR / f)); var b = new float[n]; for (int i = 0; i < n; i++) b[i] = N();

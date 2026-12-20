@@ -15,7 +15,7 @@ namespace Chatarra
         // mira
         readonly Image mira, miraAro; readonly Sprite[] miras; readonly Text nombreArma, tiempoArma; float pop, nombreT; Color colMira = Color.white;
         // avisos
-        readonly Text aviso, radioQuien, radioTexto, titulo, subtitulo, datos, estadoCasco; readonly GameObject radioCaja, jefeCaja; readonly Image jefeBarra, velo, hollin, rojo, gasPerilla, gasBarra, bEscudo, bEspecial, bFuego, bArma, iconoArma, flecha, cargaImg;
+        readonly Text aviso, radioQuien, radioTexto, titulo, subtitulo, datos, estadoCasco; readonly GameObject radioCaja, jefeCaja; readonly Image jefeBarra, velo, gotas, hollin, rojo, gasPerilla, gasBarra, bEscudo, bEspecial, bFuego, bArma, iconoArma, flecha, cargaImg;
         float avisoT, tituloT, radioT, radioEspera, veloT; string radioFull = ""; int letras;
         readonly Queue<string[]> cola = new Queue<string[]>();
         readonly List<Image> aros = new List<Image>(); int arosUsados; readonly List<Image> grietas = new List<Image>(); int sigGrieta;
@@ -29,6 +29,7 @@ namespace Chatarra
             miras = new Sprite[Armas.D.Length]; for (int i = 0; i < miras.Length; i++) { int k = i; miras[i] = Forma(192, p => Mira(k, p) < 0 ? 1 : 0, .045f, p => Mira(k, p)); }
             var h = new GameObject("HUD", typeof(RectTransform)); h.transform.SetParent(raiz, false); Llenar(h.GetComponent<RectTransform>()); hud = h; var t = h.transform;
 
+            gotas = Img(t, Gotas(), new Color(1, 1, 1, 0)); Llenar(gotas.rectTransform);
             hollin = Img(t, Hollin(), new Color(1, 1, 1, 0)); Llenar(hollin.rectTransform); rojo = Img(t, Vineta(), new Color(1, .12f, .05f, 0)); Llenar(rojo.rectTransform);
             for (int i = 0; i < 6; i++) { var q = Img(t, Grieta(i), new Color(1, 1, 1, .85f)); q.gameObject.SetActive(false); grietas.Add(q); }
             for (int i = 0; i < 6; i++) { var q = Img(t, anillo, Color.red); q.gameObject.SetActive(false); aros.Add(q); }
@@ -69,6 +70,9 @@ namespace Chatarra
                 case 4: // Bobina: hexágono con un rayo adentro
                     for (int i = 0; i < 6; i++) d = Mathf.Min(d, Seg(p, Pol(i * 60 + 30, .84f), Pol(i * 60 + 90, .84f), .04f));
                     d = Mathf.Min(d, Seg(p, new Vector2(.14f, .42f), new Vector2(-.13f, .02f), .05f)); d = Mathf.Min(d, Seg(p, new Vector2(-.13f, .02f), new Vector2(.13f, .02f), .05f)); d = Mathf.Min(d, Seg(p, new Vector2(.13f, .02f), new Vector2(-.14f, -.42f), .05f)); break;
+                case 5: // Arpón: cable que baja y termina en gancho
+                    d = Seg(p, new Vector2(0, .88f), new Vector2(0, -.10f), .05f); for (int i = 0; i < 9; i++) d = Mathf.Min(d, Seg(p, new Vector2(-.30f, -.10f) + Pol(i * -22.5f, .30f), new Vector2(-.30f, -.10f) + Pol((i + 1) * -22.5f, .30f), .05f));
+                    d = Mathf.Min(d, Seg(p, new Vector2(-.60f, -.06f), new Vector2(-.42f, -.20f), .05f)); d = Mathf.Min(d, Seg(p, new Vector2(-.22f, .60f), new Vector2(.22f, .60f), .04f)); d = Mathf.Min(d, Seg(p, new Vector2(.50f, -.10f), new Vector2(.84f, -.10f), .05f)); break;
             }
             return d;
         }
@@ -101,6 +105,17 @@ namespace Chatarra
                     float u = x / (float)n, v = y / (float)n, b = Mathf.PerlinNoise(u * 6, v * 4) * .65f + Mathf.PerlinNoise(u * 19 + 4, v * 15) * .35f, e = Mathf.Max(Mathf.Abs(u - .5f), Mathf.Abs(v - .5f)) * 2;
                     px[y * n + x] = new Color32(24, 18, 14, (byte)(255 * Mathf.Clamp01((b - .32f) * 1.5f * (.35f + e * .9f))));
                 }
+            return Hoja(px, n);
+        }
+        static Sprite Gotas()
+        {
+            const int n = 256; var px = new Color32[n * n]; var r = new System.Random(4); for (int i = 0; i < px.Length; i++) px[i] = new Color32(220, 240, 245, 0);
+            for (int g = 0; g < 90; g++)
+            {
+                float cx = (float)r.NextDouble() * n, cy = (float)r.NextDouble() * n, ra = 2 + (float)r.NextDouble() * (float)r.NextDouble() * 11;
+                for (int y = (int)(cy - ra); y <= cy + ra * 1.6f; y++) for (int x = (int)(cx - ra * .5f); x <= cx + ra * .5f; x++)
+                    { if (x < 0 || y < 0 || x >= n || y >= n) continue; float u = (x - cx) / (ra * .5f), v = y < cy ? (y - cy) / ra : (y - cy) / (ra * 1.6f), q = u * u + v * v; if (q > 1) continue; float luzG = Mathf.Clamp01(.5f - v * .6f - u * .3f); byte c = (byte)(130 + 125 * luzG); px[y * n + x] = new Color32(c, (byte)Mathf.Min(255, c + 12), (byte)Mathf.Min(255, c + 18), (byte)(255 * (.25f + .6f * q * q))); }
+            }
             return Hoja(px, n);
         }
         static Sprite Vineta()
@@ -217,7 +232,7 @@ namespace Chatarra
             var gr = Entrada.Gas; Pon(gasPerilla, gr.center.x, gr.yMin + j.entrada.gas * gr.height, 34, 34); gasPerilla.color = n.ahogo > 0 ? new Color(.35f, .3f, .28f) : Color.Lerp(Turq, new Color(1, .3f, .12f), n.forzado / 4);
             Prender(bFuego, j.entrada.fuego, colMira); Prender(bEscudo, n.escudoArriba, new Color(.4f, .8f, 1)); bEscudo.fillAmount = 1; Prender(bEspecial, j.entrada.especial, new Color(1, .6f, .2f));
             SetAlfa(bEscudo, n.escudo >= .05f); SetAlfa(bEspecial, ar.focos >= 1);
-            hollin.color = new Color(1, 1, 1, n.holl * .85f); rojo.color = new Color(1, .12f, .05f, n.respiro > 0 ? .6f : n.casco < 25 ? .22f + .14f * Mathf.Sin(j.reloj * 6) : Mathf.Max(0, n.sacudida - .25f) * .7f);
+            gotas.color = new Color(1, 1, 1, n.agua * .8f); hollin.color = new Color(1, 1, 1, n.holl * .85f); rojo.color = new Color(1, .12f, .05f, n.respiro > 0 ? .6f : n.casco < 25 ? .22f + .14f * Mathf.Sin(j.reloj * 6) : Mathf.Max(0, n.sacudida - .25f) * .7f);
         }
         static void Prender(Image b, bool si, Color c) { c.a = .55f; b.color = si ? c : new Color(.10f, .07f, .05f, .42f); }
         static void SetAlfa(Image b, bool si) { b.transform.GetChild(0).GetComponent<Image>().color = new Color(1, .95f, .84f, si ? .75f : .22f); }
@@ -237,19 +252,69 @@ namespace Chatarra
         {
             var j = Juego.I; Color osc = new Color(.20f, .13f, .09f, .92f);
             var p = Panel(Estado.Portada, 0); Rot(p, "CHATARRA CELESTE", 46, 118, 800, Crema); Rot(p, "La avioneta más fea del mundo tose, pero vuela", 16, 78, 700, new Color(1, .80f, .50f));
-            Bot(p, "DESPEGAR", -95, -128, 220, Oxido, () => j.Ir(Estado.Listo), 54); Bot(p, "AJUSTES", 110, -128, 150, osc, () => Ajustar(Estado.Portada), 54); textoBanco = Rot(p, "", 14, -82, 600, Crema);
+            Bot(p, "DESPEGAR", -165, -128, 200, Oxido, () => j.Ir(Estado.Mapa), 54); Bot(p, "TALLER", 20, -128, 150, Turq, () => AbrirTaller(Estado.Portada), 54); Bot(p, "AJUSTES", 175, -128, 140, osc, () => Ajustar(Estado.Portada), 54); textoBanco = Rot(p, "", 14, -82, 600, Crema);
 
             p = Panel(Estado.Listo, .72f); Rot(p, "PONTE CÓMODO", 32, 128, 700, Crema); Rot(p, "Sostén el teléfono como te guste, sentado o acostado. Así queda el centro.", 15, 94, 660, Crema);
             string[] pistas = { "Inclina para mover la avioneta", "Pulgar izquierdo: arriba acelera, abajo frena. Doble toque: turbo", "Pulgar derecho: mantén FUEGO. Desliza: tonel a los lados, rizo arriba, picada abajo", "Junta los dos pulgares: escudo. Sepáralos: pulso que borra las balas", "Cada arma tiene su propia mira, con otra forma y otro color" };
             for (int i = 0; i < pistas.Length; i++) Rot(p, pistas[i], 14, 58 - i * 23, 680, i == 4 ? new Color(.45f, .95f, 1) : new Color(1, .86f, .64f));
-            Bot(p, "ESTOY LISTO", 0, -118, 260, Oxido, () => { j.entrada.Centrar(); j.Despegar(); }, 56);
+            Bot(p, "ESTOY LISTO", 0, -124, 260, Oxido, () => { j.entrada.Centrar(); j.Despegar(); }, 56);
 
-            p = Panel(Estado.Pausa, .72f); Rot(p, "PAUSA", 34, 110, 500, Crema); Bot(p, "SEGUIR VOLANDO", 0, 48, 280, Oxido, () => { j.entrada.Centrar(); j.Ir(Estado.Volando); }, 52); Bot(p, "AJUSTES", 0, -14, 280, osc, () => Ajustar(Estado.Pausa)); Bot(p, "VOLVER AL TALLER", 0, -70, 280, osc, () => j.Ir(Estado.Portada));
-            p = Panel(Estado.Fin, .74f); tituloFin = Rot(p, "", 34, 122, 760, Crema); textoFin = Rot(p, "", 16, 22, 680, Crema); textoFin.lineSpacing = 1.15f; Bot(p, "OTRA VEZ", -105, -128, 200, Oxido, () => j.Ir(Estado.Listo), 52); Bot(p, "AL TALLER", 105, -128, 200, osc, () => j.Ir(Estado.Portada), 52);
+            p = Panel(Estado.Pausa, .72f); Rot(p, "PAUSA", 34, 110, 500, Crema); Bot(p, "SEGUIR VOLANDO", 0, 48, 280, Oxido, () => { j.entrada.Centrar(); j.Ir(Estado.Volando); }, 52); Bot(p, "AJUSTES", 0, -14, 280, osc, () => Ajustar(Estado.Pausa)); Bot(p, "SALIR DE LA MISIÓN", 0, -70, 280, osc, () => j.Ir(Estado.Portada));
+            p = Panel(Estado.Fin, .74f); tituloFin = Rot(p, "", 34, 122, 760, Crema); textoFin = Rot(p, "", 16, 22, 680, Crema); textoFin.lineSpacing = 1.15f; Bot(p, "OTRA VEZ", -185, -128, 170, Oxido, () => j.Ir(Estado.Listo), 52); Bot(p, "MUNDOS", 0, -128, 170, osc, () => j.Ir(Estado.Mapa), 52); Bot(p, "TALLER", 185, -128, 170, Turq, () => AbrirTaller(Estado.Mapa), 52); MenuMapa(); MenuTaller();
 
             p = Panel(Estado.Ajustes, .86f); Rot(p, "AJUSTES", 26, 148, 400, Crema); string[] k = { "modo", "sens", "inv", "suave", "auto", "vibra", "vel", "casco" };
             for (int i = 0; i < k.Length; i++) { string q = k[i]; ajustes[q] = Bot(p, "", i % 2 == 0 ? -158 : 158, 100 - i / 2 * 52, 304, osc, () => { j.op.Cambiar(q); Pintar(); }); ajustes[q].fontSize = 14; }
             Bot(p, "LISTO", 0, -124, 220, Oxido, () => j.Ir(volver)); Pintar();
+        }
+        // ---------------------------------------------------------------- mapa de mundos
+        readonly Text[] textoMundo = new Text[2];
+        void MenuMapa()
+        {
+            var j = Juego.I; var p = Panel(Estado.Mapa, .55f); Rot(p, "¿A DÓNDE VOLAMOS?", 26, 146, 600, Crema); Color[] c = { new Color(.71f, .33f, .11f, .95f), new Color(.07f, .32f, .38f, .95f) };
+            for (int i = 0; i < 2; i++) { int k = i; textoMundo[i] = Bot(p, "", i == 0 ? -160 : 160, 14, 300, c[i], () => { j.mision = k; j.Ir(Estado.Listo); }, 200); textoMundo[i].fontSize = 16; textoMundo[i].lineSpacing = 1.2f; }
+            Bot(p, "VOLVER", 0, -130, 200, new Color(.20f, .13f, .09f, .92f), () => j.Ir(Estado.Portada), 46);
+        }
+        // ---------------------------------------------------------------- taller
+        readonly Text[] textoMejora = new Text[Garaje.MEJORAS]; readonly Image[] cajaMejora = new Image[Garaje.MEJORAS]; readonly Text[] nombreRopa = new Text[2], compraRopa = new Text[2]; readonly Image[] cajaCompra = new Image[2]; Text textoTaller; Estado volverTaller; public int verTraje, verTema; public float mirarPiloto;
+        static void Anclar(Text t, float x, float ancho) { var r = t.transform.parent.GetComponent<RectTransform>(); r.anchorMin = r.anchorMax = new Vector2(x, .5f); Vector2 s = r.sizeDelta; s.x = ancho; r.sizeDelta = s; }
+        void MenuTaller()
+        {
+            var j = Juego.I; var p = Panel(Estado.Taller, 0); Color osc = new Color(.16f, .10f, .07f, .88f); textoTaller = Rot(p, "", 17, 158, 640, Crema); float an = Mathf.Min(232, An * .29f);
+            for (int i = 0; i < Garaje.MEJORAS; i++)
+            {
+                int k = i; var t = Bot(p, "", an / 2 + 34, 112 - i * 45, an, osc, () => { if (Garaje.Mejorar(k)) { j.Mejorado(k); Pintar2(); } else { Sonidos.Toca("clic", 1, .5f); if (Garaje.mejora[k] < 3) textoTaller.text = "Te faltan " + (Garaje.Costo(k) - Garaje.xp) + " XP. Vuela otra misión."; } }, 41);
+                Anclar(t, 0, an); t.fontSize = 12; t.lineSpacing = 1.05f; textoMejora[i] = t; cajaMejora[i] = t.transform.parent.GetComponent<Image>();
+            }
+            for (int f = 0; f < 2; f++)
+            {
+                int g = f; float y = f == 0 ? 92 : -22; var tt = Bot(p, f == 0 ? "TRAJE DEL PILOTO" : "TEMA DE LA NAVE", -an / 2 - 34, y + 34, an, new Color(0, 0, 0, 0), () => { }, 22); Anclar(tt, 1, an); tt.fontSize = 12; tt.color = new Color(1, .80f, .50f);
+                var a = Bot(p, "<", -an - 34 + 20, y, 40, Turq, () => Probar(g, -1), 42); Anclar(a, 1, 40); var b = Bot(p, ">", -34 - 20, y, 40, Turq, () => Probar(g, 1), 42); Anclar(b, 1, 40);
+                nombreRopa[f] = Bot(p, "", -an / 2 - 34, y, an - 88, osc, () => Probar(g, 1), 42); Anclar(nombreRopa[f], 1, an - 88); nombreRopa[f].fontSize = 12;
+                compraRopa[f] = Bot(p, "", -an / 2 - 34, y - 44, an, Oxido, () => Comprar(g), 38); Anclar(compraRopa[f], 1, an); compraRopa[f].fontSize = 13; cajaCompra[f] = compraRopa[f].transform.parent.GetComponent<Image>();
+            }
+            Bot(p, "VOLVER", 0, -148, 170, osc, () => { j.Ir(volverTaller); }, 42);
+        }
+        public void AbrirTaller(Estado desde) { volverTaller = desde; verTraje = Garaje.traje; verTema = Garaje.tema; mirarPiloto = 0; Juego.I.Ir(Estado.Taller); Pintar2(); }
+        void Probar(int fila, int d)
+        {
+            if (fila == 0) { verTraje = (verTraje + d + Garaje.Trajes.Length) % Garaje.Trajes.Length; mirarPiloto = 6; if (Garaje.Tengo(true, verTraje)) { Garaje.traje = verTraje; Garaje.Guardar(); } }
+            else { verTema = (verTema + d + Garaje.Temas.Length) % Garaje.Temas.Length; mirarPiloto = 0; if (Garaje.Tengo(false, verTema)) { Garaje.tema = verTema; Garaje.Guardar(); } }
+            Juego.I.Vestir(verTema, verTraje); Pintar2();
+        }
+        void Comprar(int fila)
+        {
+            bool tr = fila == 0; int k = tr ? verTraje : verTema; if (Garaje.Tengo(tr, k)) return;
+            if (Garaje.Comprar(tr, k)) { Juego.I.Estreno(); Pintar2(); } else { Sonidos.Toca("clic", 1, .5f); textoTaller.text = "Te faltan " + ((tr ? Garaje.PrecioTraje[k] : Garaje.PrecioTema[k]) - Juego.I.banco) + " tuercas."; }
+        }
+        public void Pintar2()
+        {
+            textoTaller.text = "XP " + Garaje.xp + "     ·     TUERCAS " + Juego.I.banco + "     ·     NIVEL " + Juego.I.nivel;
+            for (int i = 0; i < Garaje.MEJORAS; i++) { int n = Garaje.mejora[i]; textoMejora[i].text = Garaje.Nombre[i] + "  " + n + "/3\n" + (n >= 3 ? "al máximo" : Garaje.Nivel[i][n] + " · " + Garaje.Costo(i) + " XP"); cajaMejora[i].color = n >= 3 ? new Color(.25f, .50f, .46f, .92f) : Garaje.xp >= Garaje.Costo(i) ? new Color(.62f, .28f, .10f, .95f) : new Color(.16f, .10f, .07f, .88f); }
+            for (int f = 0; f < 2; f++)
+            {
+                bool tr = f == 0; int k = tr ? verTraje : verTema; nombreRopa[f].text = tr ? Garaje.Trajes[k] : Garaje.Temas[k]; int pr = tr ? Garaje.PrecioTraje[k] : Garaje.PrecioTema[k]; bool ten = Garaje.Tengo(tr, k);
+                compraRopa[f].text = ten ? "PUESTO" : "COMPRAR · " + pr + " tuercas"; cajaCompra[f].color = ten ? new Color(.25f, .50f, .46f, .85f) : Juego.I.banco >= pr ? Oxido : new Color(.30f, .24f, .20f, .9f);
+            }
         }
         void Pintar()
         {
@@ -258,7 +323,7 @@ namespace Chatarra
             ajustes["vibra"].text = "Vibración: " + (o.vibrar ? "sí" : "NO"); ajustes["vel"].text = "Velocidad del juego: " + Mathf.RoundToInt(o.ritmo * 100) + " %"; ajustes["casco"].text = "Números en pantalla: " + (o.casco ? "sí" : "NO");
         }
         void Ajustar(Estado desde) { volver = desde; Juego.I.Ir(Estado.Ajustes); }
-        public void Mostrar(Estado e) { foreach (var kv in paneles) kv.Value.SetActive(kv.Key == e); hud.SetActive(e == Estado.Volando || e == Estado.Pausa); if (e == Estado.Portada) textoBanco.text = "Nivel " + Juego.I.nivel + "   ·   " + Juego.I.banco + " tuercas" + (Juego.I.entrada.haySensor ? "" : "   ·   sin sensor: joystick táctil"); }
+        public void Mostrar(Estado e) { foreach (var kv in paneles) kv.Value.SetActive(kv.Key == e); if (e == Estado.Mapa) { textoMundo[0].text = "1\nVALLE DEL ÓXIDO\n\nLa Tosferina\nAtardecer con nubes" + ((Garaje.ganadas & 1) == 1 ? "\n\n¡CUMPLIDA!" : ""); textoMundo[1].text = "2\nMAR DE GRÚAS\n\nGaviota Coja\nDe las galaxias al alba" + ((Garaje.ganadas & 2) == 2 ? "\n\n¡CUMPLIDA!" : ""); } hud.SetActive(e == Estado.Volando || e == Estado.Pausa); if (e == Estado.Portada) textoBanco.text = "Nivel " + Juego.I.nivel + "   ·   " + Garaje.xp + " XP   ·   " + Juego.I.banco + " tuercas" + (Juego.I.entrada.haySensor ? "" : "   ·   sin sensor: joystick táctil"); }
         public void Final(string a, string b) { tituloFin.text = a; textoFin.text = b; }
     }
 }

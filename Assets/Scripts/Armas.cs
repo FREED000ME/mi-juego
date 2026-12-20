@@ -21,9 +21,10 @@ namespace Chatarra
             new DatoArma { nombre = "CAÑÓN NAVAJA", sonido = "navaja", color = new Color(.25f, .95f, 1f), daño = 5.6f, cadencia = 9f, vel = 340, calor = .022f, cono = 5.5f, alcance = 270, perdigones = 1 },
             new DatoArma { nombre = "AVISPAS", sonido = "avispa", color = new Color(1f, .35f, .78f), daño = 19, cadencia = 2.6f, vel = 95, calor = .05f, cono = 20, alcance = 230, perdigones = 1 },
             new DatoArma { nombre = "BOBINA", sonido = "bobina", color = new Color(.55f, .66f, 1f), daño = 13, cadencia = 4f, vel = 0, calor = .045f, cono = 13, alcance = 130, perdigones = 1 },
+            new DatoArma { nombre = "ARPÓN DE GRÚA", sonido = "arpon", color = new Color(1f, .93f, .25f), daño = 36, cadencia = 1.5f, vel = 210, calor = .07f, cono = 7.5f, alcance = 200, perdigones = 1 },
         };
 
-        struct Bala { public Vector3 p, v; public int arma; public float t, daño; public Blanco obj; public bool especial; }
+        struct Bala { public Vector3 p, v; public int arma; public float t, daño; public Blanco obj, ultimo; public bool especial, izq; }
         struct Rayo { public Vector3 a, b; public float t; }
         readonly Bala[] bs = new Bala[140]; readonly List<Rayo> rayos = new List<Rayo>();
 
@@ -34,7 +35,7 @@ namespace Chatarra
         public void Reiniciar()
         {
             for (int i = 0; i < bs.Length; i++) bs[i].t = 0; rayos.Clear();
-            actual = equipada = 0; temporal = -1; temporalT = 0; calor = trabada = carga = cad = 0; focos = 3; objetivo = null; apunta = new Vector3(0, 10, 120);
+            actual = equipada = 0; Juego.I.cabina.Arma(0, true); temporal = -1; temporalT = 0; calor = trabada = carga = cad = 0; focos = 3; objetivo = null; apunta = new Vector3(0, 10, 120);
         }
         public void Cambiar()
         {
@@ -42,7 +43,7 @@ namespace Chatarra
             if (actual < 2) equipada = actual; Anunciar();
         }
         public void Recoger(int arma) { temporal = arma; temporalT = 20; actual = arma; calor = 0; trabada = 0; Anunciar(); }
-        void Anunciar() { Juego.I.ui.MiraNueva(actual); Sonidos.Toca("cambio", .8f, .9f + actual * .08f); Vibrar.Ms(25, 100); cad = .12f; rafaga = 0; }
+        void Anunciar() { Juego.I.cabina.Arma(actual); Juego.I.ui.MiraNueva(actual); Sonidos.Toca("cambio", .8f, .9f + actual * .08f); Vibrar.Ms(25, 100); cad = .12f; rafaga = 0; }
 
         public void Tick(Entrada en, Nave n, float dt)
         {
@@ -59,7 +60,7 @@ namespace Chatarra
             objetivo = null; float mejor = d.cono;
             foreach (var b in Juego.I.Blancos())
             {
-                if (!b.Vivo) continue; Vector3 r = b.Pos - n.pos; if (r.z < 10 || r.z > d.alcance + 60) continue;
+                if (!b.Vivo || (b is Enemigo cr && cr.Criatura)) continue; Vector3 r = b.Pos - n.pos; if (r.z < 10 || r.z > d.alcance + 60) continue;
                 float ang = Vector3.Angle(nariz, r) - Mathf.Atan2(b.Radio, r.z) * Mathf.Rad2Deg; if (ang < mejor) { mejor = ang; objetivo = b; }
             }
             Vector3 meta = objetivo != null ? objetivo.Pos : n.pos + nariz * 120;
@@ -75,7 +76,7 @@ namespace Chatarra
                 {
                     focos -= 1; Poner(new Bala { p = Boca(n, true), v = (apunta - n.pos).normalized * 120, arma = actual, t = 2.2f, daño = 50 + 110 * carga, especial = true });
                     Sonidos.Toca("tos", 1, .8f); Sonidos.Toca("olla", .9f, .7f); n.sacudida = Mathf.Max(n.sacudida, .45f); Vibrar.Ms(160, 230);
-                    for (int i = 0; i < 9; i++) Efectos.Humo(Boca(n, i % 2 == 0), Random.insideUnitSphere * 3, .35f, new Color(.12f, .1f, .1f, .6f), 1, false);
+                    for (int i = 0; i < 9; i++) Efectos.Humo(Boca(n, i % 2 == 0), Random.insideUnitSphere * 3, .35f, Garaje.Humo(new Color(.12f, .1f, .1f, .6f)), 1, false);
                 }
                 carga = 0;
             }
@@ -90,10 +91,10 @@ namespace Chatarra
             if (actual == 1) { rafaga++; if (rafaga >= 3) { rafaga = 0; cad = 1.5f; } }
             Vector3 meta = objetivo != null ? objetivo.Pos : n.pos + nariz * 150;
             Vector3 dir = (meta - o).normalized; float disp = (1 - n.Puntería) * 9 + (actual == 1 ? 4.5f : actual == 0 ? .5f : 0);
-            float dm = d.daño * n.Puntería;
+            float dm = d.daño * n.Puntería * (1 + .10f * Garaje.mejora[5]);
             if (actual == 4) Cadena(o, dm);
             else for (int i = 0; i < d.perdigones; i++)
-                Poner(new Bala { p = o, v = Quaternion.Euler(Random.insideUnitSphere * disp) * dir * d.vel + (actual == 3 ? Random.insideUnitSphere * 26 : Vector3.zero), arma = actual, t = d.alcance / d.vel, daño = dm, obj = objetivo });
+                Poner(new Bala { p = o, v = Quaternion.Euler(Random.insideUnitSphere * disp) * dir * d.vel + (actual == 3 ? Random.insideUnitSphere * 26 : Vector3.zero), arma = actual, t = d.alcance / d.vel, daño = dm, obj = objetivo, izq = izq });
             calor += d.calor; Juego.I.cabina.Culatazo(izq);
             Sonidos.Toca(d.sonido, actual == 1 ? .8f : .42f, Random.Range(.93f, 1.07f), izq ? -.3f : .3f); if (actual != 2 || izq) Vibrar.Ms(actual == 1 ? 35 : 10, actual == 1 ? 180 : 60);
             Efectos.Punto(o, actual == 1 ? .45f : .24f, d.color); Efectos.Chispas(o, 2, d.color, 3);
@@ -123,16 +124,16 @@ namespace Chatarra
                 Vector3 q = b.p + b.v * dt; bool fin = false;
                 foreach (var o in Juego.I.Blancos())
                 {
-                    if (!o.Vivo) continue; float r = o.Radio + (b.especial ? 3 : .35f);
+                    if (!o.Vivo || o == b.ultimo) continue; float r = o.Radio + (b.especial ? 3 : .35f);
                     if (Distancia(o.Pos, b.p, q) > r) continue;
-                    o.Recibir(b.daño, q); Efectos.Chispas(q, b.especial ? 20 : 3, col, 9); if (b.especial) Efectos.Explosion(q, 4, col); fin = true; break;
+                    o.Recibir(b.daño, q); Efectos.Chispas(q, b.especial ? 20 : 3, col, 9); if (b.especial) Efectos.Explosion(q, 4, col); if (b.arma == 5 && !b.especial) b.ultimo = o; else fin = true; break;
                 }
-                if (!fin && Juego.I.capsulas.Tiro(b.p, q)) fin = true;
-                if (!fin && q.y < .2f) { Efectos.Polvo(q, .8f, 2); fin = true; }
+                if (!fin && Juego.I.capsulas.Tiro(b.p, q, b.arma == 5 && !b.especial)) fin = true;
+                if (!fin && q.y < .2f) { if (Juego.I.mapa.EsMar) Efectos.Espuma(q, Vector3.up * 8, 1); else Efectos.Polvo(q, .8f, 2); fin = true; }
                 b.p = q; if (fin) b.t = 0; bs[i] = b; if (fin) continue;
                 Vector3 dir = b.v.normalized;
                 if (b.especial) { Efectos.Punto(b.p, 2.6f, new Color(1, .55f, .2f)); Efectos.Punto(b.p, 1.1f, Color.white); Efectos.Humo(b.p, Vector3.zero, 1, new Color(.12f, .1f, .1f, .5f), .8f); }
-                else { float l = b.arma == 1 ? 1.6f : b.arma == 2 ? 7 : 3.2f; Efectos.Trazo(b.p - dir * l, b.p, b.arma == 3 ? .34f : .20f, col); Efectos.Trazo(b.p - dir * l * .5f, b.p, .08f, Color.white); }
+                else { if (b.arma == 5) { Vector3 bo = Boca(Juego.I.nave, b.izq); Efectos.Trazo(bo, b.p, .035f, new Color(.9f, .85f, .6f, .8f)); } float l = b.arma == 1 ? 1.6f : b.arma == 2 ? 7 : 3.2f; Efectos.Trazo(b.p - dir * l, b.p, b.arma == 3 ? .34f : .20f, col); Efectos.Trazo(b.p - dir * l * .5f, b.p, .08f, Color.white); }
             }
             for (int i = rayos.Count - 1; i >= 0; i--)
             {

@@ -92,13 +92,13 @@ namespace Chatarra
 
         public Transform G(string nombre) { return grupos[nombre]; }
 
-        public static Modelo Crear(string nombre, Transform padre = null, float escala = 1)
+        public static Modelo Crear(string nombre, Transform padre = null, float escala = 1, int paleta = 0)
         {
             var mo = new Modelo { go = new GameObject(nombre) };
             mo.tr = mo.go.transform;
             mo.tr.SetParent(padre, false);
             mo.tr.localScale = Vector3.one * escala;
-            foreach (var p in Leer(nombre))
+            foreach (var p in Leer(nombre, paleta))
             {
                 var h = new GameObject(p.nombre);
                 h.transform.SetParent(mo.tr, false);
@@ -118,10 +118,11 @@ namespace Chatarra
 
         static float F(string s) { return float.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture); }
 
-        static List<Pieza> Leer(string nombre)
+        static List<Pieza> Leer(string nombre, int paleta)
         {
+            string clave = nombre + "|" + paleta;
             List<Pieza> res;
-            if (cache.TryGetValue(nombre, out res) && res.Count > 0 && res[0].malla != null) return res;
+            if (cache.TryGetValue(clave, out res) && res.Count > 0 && res[0].malla != null) return res;
             var ta = Resources.Load<TextAsset>("Modelos/" + nombre);
             if (ta == null) throw new System.Exception("[Forja3D] ERROR: falta el modelo " + nombre);
             res = new List<Pieza>();
@@ -143,12 +144,12 @@ namespace Chatarra
                     Vector3 a = new Vector3(F(f[1]), F(f[2]), F(f[3])), b = new Vector3(F(f[4]), F(f[5]), F(f[6]));
                     float r = F(f[7]), l = (b - a).magnitude;
                     if (l < 1e-5f) continue;
-                    m.Cilindro(Matrix4x4.TRS((a + b) * .5f, Quaternion.FromToRotation(Vector3.up, (b - a) / l), new Vector3(r * 2, l, r * 2)), 6, Col(f[8]));
+                    m.Cilindro(Matrix4x4.TRS((a + b) * .5f, Quaternion.FromToRotation(Vector3.up, (b - a) / l), new Vector3(r * 2, l, r * 2)), 6, Col(Garaje.Tinte(paleta, f[8])));
                     continue;
                 }
                 var mat = Matrix4x4.TRS(new Vector3(F(f[1]), F(f[2]), F(f[3])), Quaternion.Euler(F(f[7]), F(f[8]), F(f[9])), new Vector3(F(f[4]), F(f[5]), F(f[6])));
                 int lados = f.Length > 11 ? int.Parse(f[11]) : 10;
-                Color col = Col(f[10]);
+                Color col = Col(Garaje.Tinte(paleta, f[10]));
                 switch (f[0])
                 {
                     case "caja": m.Caja(mat, col); break;
@@ -158,7 +159,7 @@ namespace Chatarra
                 }
             }
             if (algo) { act.malla = m.Crear(nombre + "." + act.nombre); res.Add(act); }
-            cache[nombre] = res;
+            cache[clave] = res;
             return res;
         }
         public static Color Col(string s)

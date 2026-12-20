@@ -91,6 +91,7 @@ namespace Chatarra
         {
             for (int i = 0; i < n; i++) Nueva(p + Random.insideUnitSphere * r * .5f, new Vector3(R(-1, 1), R(.5f, 2), R(-1, 1)) * r, R(.8f, 1.6f), r * R(.6f, 1), r, new Color(.85f, .66f, .42f, .45f), true);
         }
+        public static void Espuma(Vector3 p, Vector3 v, float tam) { Nueva(p, v + Random.insideUnitSphere * 2, R(.4f, .8f), tam * R(.5f, 1), tam, new Color(.86f, .95f, .95f, .6f), true, 16); }
         /// <summary>Aspa borrosa de la hélice en movimiento.</summary>
         public static void Aspa(Vector3 p, Vector3 largo, Vector3 ancho, Color c) { humo.Cuadro(p, largo, ancho, c); }
         static float arena;

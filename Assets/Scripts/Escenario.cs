@@ -6,8 +6,9 @@ namespace Chatarra
     /// <summary>Valle del Óxido: tramos de 200 m que se reciclan. 0 patio · 1 cañón de alas · 2 bosque de torres · 3 la trituradora.</summary>
     public class Escenario
     {
-        class Tramo { public Transform tr; public float z; public readonly Dictionary<string, List<Modelo>> p = new Dictionary<string, List<Modelo>>(); public readonly List<Vector4> obst = new List<Vector4>(); }
-        const float L = 200; const int N = 4; readonly List<Tramo> ts = new List<Tramo>(); public int zona; System.Random az = new System.Random(3);
+        protected class Tramo { public Transform tr; public float z; public readonly Dictionary<string, List<Modelo>> p = new Dictionary<string, List<Modelo>>(); public readonly List<Vector4> obst = new List<Vector4>(); }
+        protected const float L = 200; protected const int N = 4; protected readonly List<Tramo> ts = new List<Tramo>(); public int zona; protected System.Random az = new System.Random(3); public readonly GameObject go;
+        public virtual bool EsMar { get { return false; } }
         readonly Modelo casa; readonly List<Modelo> gallinas = new List<Modelo>(); float casaZ;
 
         static float H(float x, float z)
@@ -25,8 +26,10 @@ namespace Chatarra
                 }
             return m.Crear("suelo");
         }
-        public Escenario(Transform padre)
+        protected Escenario(Transform padre, string nombre) { go = new GameObject(nombre); go.transform.SetParent(padre, false); }
+        public Escenario(Transform abuelo) : this(abuelo, "Valle")
         {
+            var padre = go.transform;
             var suelo = Suelo();
             for (int i = 0; i < N; i++)
             {
@@ -35,14 +38,14 @@ namespace Chatarra
             }
             casa = Modelo.Crear("casa", padre, 1.1f); for (int i = 0; i < 6; i++) gallinas.Add(Modelo.Crear("gallina", padre, 1.3f));
         }
-        static void Pieza(Tramo t, string n, int c, float e) { var l = new List<Modelo>(); for (int i = 0; i < c; i++) l.Add(Modelo.Crear(n, t.tr, e)); t.p[n] = l; }
-        float R(float a, float b) { return a + (float)az.NextDouble() * (b - a); }
-        public void Reiniciar()
+        protected static void Pieza(Tramo t, string n, int c, float e) { var l = new List<Modelo>(); for (int i = 0; i < c; i++) l.Add(Modelo.Crear(n, t.tr, e)); t.p[n] = l; }
+        protected float R(float a, float b) { return a + (float)az.NextDouble() * (b - a); }
+        public virtual void Reiniciar()
         {
             zona = 0; az = new System.Random(11); casaZ = 13; for (int i = 0; i < N; i++) { ts[i].z = (i - 1) * L + 60; Armar(ts[i], i == 1 || i == 0); }
             casa.go.SetActive(true); Mover(0);
         }
-        void Armar(Tramo t, bool libre)
+        protected virtual void Armar(Tramo t, bool libre)
         {
             t.obst.Clear(); int izq = 0;
             foreach (var kv in t.p) foreach (var m in kv.Value)
@@ -61,7 +64,7 @@ namespace Chatarra
                     m.go.SetActive(ver); m.tr.localPosition = new Vector3(x, kv.Key == "torre" || kv.Key == "arco" ? -1 : H(x, z) - 2, z); m.tr.localRotation = Quaternion.Euler(0, giro, 0);
                 }
         }
-        void Mover(float d)
+        protected virtual void Mover(float d)
         {
             foreach (var t in ts) { t.z -= d; t.tr.localPosition = new Vector3(0, 0, t.z); }
             casaZ -= d; casa.tr.position = new Vector3(-15, .2f, casaZ + 14); casa.tr.rotation = Quaternion.Euler(0, -25, 0);
@@ -79,7 +82,7 @@ namespace Chatarra
             {
                 if (t.z < -L - 20) { t.z += L * N; t.tr.localPosition = new Vector3(0, 0, t.z); Armar(t, false); }
                 if (n.invul > 0) continue;
-                foreach (var o in t.obst) if (Mathf.Abs(o.y + t.z) < 1.5f + n.velocidad * dt && Mathf.Abs(o.x - n.pos.x) < o.z && n.pos.y < o.w) { n.Trompo(); n.vel.x = Mathf.Sign(n.pos.x - o.x) * 24; break; }
+                foreach (var o in t.obst) if (Mathf.Abs(o.y + t.z) < 1.5f + n.velocidad * dt && Mathf.Abs(o.x - n.pos.x) < o.z && (o.w > 0 ? n.pos.y < o.w : n.pos.y > -o.w)) { n.Trompo(); n.vel.x = Mathf.Sign(n.pos.x - o.x) * 24; break; }
             }
         }
         /// <summary>Distancia al próximo obstáculo en la ruta (para el piloto automático).</summary>

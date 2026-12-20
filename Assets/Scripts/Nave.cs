@@ -9,6 +9,7 @@ namespace Chatarra
     {
         public Vector3 pos; public Vector2 vel; public float velocidad = 30, aliento = 100, casco = 100;
         public readonly float[] zona = new float[6];
+        public float CascoMax { get { return 100 + 10 * Garaje.mejora[2]; } } public float agua; public bool cubierto; float rebote;
         public float escudo = 3; public bool escudoArriba; public int pulsos = 2;
         public float invul, turbo, ahogo, forzado, trompo, holl, sacudida;
         public Maniobra man; public float manT; public Vector2 fuerza;
@@ -18,7 +19,7 @@ namespace Chatarra
 
         public void Reiniciar()
         {
-            pos = new Vector3(0, 2.2f, 0); vel = Vector2.zero; velocidad = 8; aliento = casco = 100; escudo = 3; pulsos = 2;
+            pos = new Vector3(0, 2.2f, 0); vel = Vector2.zero; velocidad = 8; aliento = 100; casco = CascoMax; agua = rebote = 0; cubierto = false; escudo = 3; pulsos = 2;
             for (int i = 0; i < 6; i++) zona[i] = 0;
             invul = turbo = ahogo = forzado = trompo = holl = sacudida = manT = respiro = tiempo = 0; man = Maniobra.Ninguna; respiroUsado = false; golpes = 0;
             roll = pitch = yaw = 0; fuerza = Vector2.zero; actitud = giro = Quaternion.identity; tosT = 6;
@@ -29,22 +30,22 @@ namespace Chatarra
 
         public void Tick(Entrada en, float dt)
         {
-            tiempo += dt; invul -= dt; turbo -= dt; ahogo -= dt; trompo -= dt; sacudida = Mathf.Max(0, sacudida - dt * 2.2f); holl = Mathf.Clamp01(holl);
+            tiempo += dt; invul -= dt; turbo -= dt; ahogo -= dt; trompo -= dt; sacudida = Mathf.Max(0, sacudida - dt * 2.2f); holl = Mathf.Clamp01(holl - (Garaje.mejora[4] >= 2 ? .05f * dt : 0)); agua = Mathf.Max(0, agua - dt * (Garaje.mejora[4] >= 2 ? .9f : .35f)); rebote -= dt;
             float zI = zona[0], zD = zona[1], zM = zona[2], zA = zona[4];
 
             // ---- motor: más de 4 s a fondo y se ahoga
             float gas = ahogo > 0 ? .12f : en.gas;
             if (en.gas > .88f && turbo <= 0 && ahogo <= 0) forzado += dt; else forzado = Mathf.Max(0, forzado - dt * 1.6f);
             if (forzado > 4) { forzado = 0; Toser(true); }
-            if (en.turbo && aliento >= 25 && ahogo <= 0 && turbo <= 0) { aliento -= 25; turbo = 1.5f; Sonidos.Toca("turbo", .9f); Vibrar.Ms(120, 110); }
-            float vMax = (26 + 40 * gas) * Pena(zM * .15f) + (turbo > 0 ? 38 : 0);
+            if (en.turbo && aliento >= 25 && ahogo <= 0 && turbo <= 0) { aliento -= 25; turbo = 1.5f + .2f * Garaje.mejora[0]; Sonidos.Toca("turbo", .9f); Vibrar.Ms(120, 110); }
+            float vMax = (26 + 40 * gas) * (1 + .06f * Garaje.mejora[0]) * Pena(zM * .15f) + (turbo > 0 ? 38 : 0);
             if (tiempo < 4) vMax *= Mathf.Clamp01(.25f + tiempo / 4);
             velocidad = Mathf.Lerp(velocidad, vMax, 1 - Mathf.Exp(-dt * 1.8f));
-            aliento = Mathf.Min(100, aliento + 12 * Pena(zM * .25f) * dt);
+            aliento = Mathf.Min(100, aliento + 12 * (1 + .08f * Garaje.mejora[3]) * Pena(zM * .25f) * dt);
             tosT -= dt * (1 + zM * 2); if (tosT <= 0) { tosT = Random.Range(9f, 16f); Toser(false); }
 
             // ---- mover
-            float lat = 27 * Pena(zI * .12f + zD * .12f);
+            float lat = 27 * (1 + .07f * Garaje.mejora[1]) * Pena(zI * .12f + zD * .12f);
             Vector2 e = trompo > 0 ? new Vector2(Mathf.Sin(tiempo * 11), Mathf.Cos(tiempo * 9)) * .5f : en.eje;
             Vector2 quiero;
             if (Juego.I.op.modo == ModoVuelo.Directo && en.piloto == null && en.haySensor)
@@ -53,7 +54,7 @@ namespace Chatarra
                 quiero = Vector2.ClampMagnitude((meta - (Vector2)pos) * 4.5f, lat * 1.35f);
             }
             else quiero = new Vector2(e.x * lat, e.y * lat * .82f);
-            quiero.x += (zD - zI) * 2.6f;                                     // la nave se va hacia el ala rota
+            quiero.x += (zD - zI) * 2.6f * (1 - .25f * Garaje.mejora[1]);                                     // la nave se va hacia el ala rota
             quiero += new Vector2(Mathf.Sin(tiempo * 3.1f), Mathf.Cos(tiempo * 2.3f)) * zA * 2.6f + fuerza; // sin alerones, baila
             fuerza = Vector2.zero;
             if (tiempo < 3.2f) quiero = new Vector2(quiero.x * .3f, tiempo < 1.1f ? 0 : 5.5f);
@@ -78,7 +79,8 @@ namespace Chatarra
             }
             pos += (Vector3)vel * dt; pos.z = 0;
             pos.x = Mathf.Clamp(pos.x, -27, 27); pos.y = Mathf.Clamp(pos.y, 2.2f, 37);
-            if (pos.y < 4.5f && Random.value < dt * 30) Efectos.Polvo(new Vector3(pos.x + Random.Range(-3f, 3f), .3f, Random.Range(5f, 12f)), 1.1f, 1);
+            if (Juego.I.mapa.EsMar) Agua(dt);
+            else if (pos.y < 4.5f && Juego.I.mision == 0 && Random.value < dt * 30) Efectos.Polvo(new Vector3(pos.x + Random.Range(-3f, 3f), .3f, Random.Range(5f, 12f)), 1.1f, 1);
 
             float f = 1 - Mathf.Exp(-dt * 7);
             roll = Mathf.Lerp(roll, -vel.x * 1.35f, f); pitch = Mathf.Lerp(pitch, -vel.y * .75f, f); yaw = Mathf.Lerp(yaw, vel.x * .42f, f);
@@ -95,11 +97,19 @@ namespace Chatarra
             if (respiro > 0) { respiro -= dt; if (respiro <= 0) Juego.I.Perder(); }
 
             // ---- humo del motor: más roto, más negro
-            float mal = Mathf.Max(zM, 1 - casco / 100);
-            if (Random.value < dt * (3 + mal * 20)) Efectos.Humo(Juego.I.cabina.Punto(new Vector3(.58f, -.08f, 2)), new Vector3(.5f, .9f, -velocidad * .12f), .05f + mal * .12f, new Color(.13f, .11f, .10f, .35f + mal * .35f), .7f, false);
+            float mal = Mathf.Max(zM, 1 - casco / CascoMax);
+            if (Random.value < dt * (3 + mal * 20)) Efectos.Humo(Juego.I.cabina.Punto(new Vector3(.58f, -.08f, 2)), new Vector3(.5f, .9f, -velocidad * .12f), .05f + mal * .12f, Garaje.Humo(new Color(.13f, .11f, .10f, .35f + mal * .35f)), .7f, false);
             if (casco < 25 && Random.value < dt * 14) Efectos.Chispas(Juego.I.cabina.Punto(new Vector3(Random.Range(-.4f, .4f), -.3f, 1.7f)), 1, new Color(1, .5f, .15f), 1.5f);
         }
 
+        /// <summary>Rozar el agua enfría las armas, frena un poco, salpica el vidrio y la Gaviota rebota.</summary>
+        void Agua(float dt)
+        {
+            float sup = EscenarioMar.Altura(pos.x, 6); if (pos.y > sup + 4.2f) return;
+            Juego.I.armas.calor = Mathf.Max(0, Juego.I.armas.calor - dt * 1.4f); velocidad *= 1 - dt * .16f; agua = Mathf.Min(1, agua + dt * .7f);
+            for (int s = -1; s < 2; s += 2) if (Random.value < dt * 45) Efectos.Espuma(new Vector3(pos.x + s * 1.6f, sup + .3f, Random.Range(3f, 9f)), new Vector3(s * 5, 6, 0), .5f);
+            if (pos.y < sup + 2.4f) { pos.y = sup + 2.4f; if (rebote <= 0) { rebote = .5f; vel.y = 9; Sonidos.Toca("salpica", .8f, Random.Range(.9f, 1.1f)); Vibrar.Ms(40, 120); agua = 1; for (int i = 0; i < 10; i++) Efectos.Espuma(pos + new Vector3(Random.Range(-3f, 3f), -2, Random.Range(4f, 9f)), new Vector3(Random.Range(-6f, 6f), 10, 0), .8f); } }
+        }
         void Iniciar(Maniobra m)
         {
             float costo = m == Maniobra.Rizo ? 35 : 20;
@@ -112,7 +122,7 @@ namespace Chatarra
         {
             Sonidos.Toca("tos", fuerte ? 1 : .5f, Random.Range(.92f, 1.08f)); Vibrar.Ms(fuerte ? 130 : 40, 140);
             if (fuerte) { ahogo = 1.5f; sacudida = Mathf.Max(sacudida, .35f); holl += .12f; Juego.I.ui.Radio("CAFETERA", Juego.Uno("El motor se ahogó. Le pasa al 100 % de los impacientes.", "Cof detectado. Suelta el gas, por favor.", "Respira, motor. Yo no puedo, pero tú sí.")); }
-            for (int i = 0; i < (fuerte ? 12 : 4); i++) Efectos.Humo(Juego.I.cabina.Punto(new Vector3(.58f, -.06f, 2)), new Vector3(0, 1, -2), .12f, new Color(.1f, .08f, .08f, .6f), .9f, false);
+            for (int i = 0; i < (fuerte ? 12 : 4); i++) Efectos.Humo(Juego.I.cabina.Punto(new Vector3(.58f, -.06f, 2)), new Vector3(0, 1, -2), .12f, Garaje.Humo(new Color(.1f, .08f, .08f, .6f)), .9f, false);
         }
         public void Trompo()
         {
@@ -129,6 +139,7 @@ namespace Chatarra
                 escudo -= 1; invul = .12f; Sonidos.Toca("campana", .9f, Random.Range(.95f, 1.08f)); Vibrar.Ms(40, 130); sacudida = Mathf.Max(sacudida, .12f);
                 Efectos.Chispas(pos + Vector3.forward * 3, 8, new Color(.7f, .95f, 1), 6); return false;
             }
+            if (cubierto && !ignoraEscudo) { d *= .5f; Juego.I.ui.Aviso("LAS MANTAS TE CUBREN"); }
             golpes++; casco -= d; invul = .35f; sacudida = Mathf.Max(sacudida, .25f + d / 40); Vibrar.Golpe();
             Vector3 r = desde - pos; float lado = Mathf.Clamp(r.x, -3, 3) / 3;
             Zona z = Mathf.Abs(lado) > .45f && Random.value < .7f ? (lado < 0 ? Zona.AlaI : Zona.AlaD) : (Zona)Random.Range(2, 6);
@@ -149,7 +160,7 @@ namespace Chatarra
         }
         public void Reparar(float c)
         {
-            casco = Mathf.Min(100, casco + c); respiro = 0;
+            casco = Mathf.Min(CascoMax, casco + c); respiro = 0;
             int peor = 0; for (int i = 1; i < 6; i++) if (zona[i] > zona[peor]) peor = i;
             bool habia = zona[peor] > .01f; zona[peor] = 0; Juego.I.cabina.Cinta((Zona)peor, habia);
         }

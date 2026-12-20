@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace Chatarra
 {
-    public enum Estado { Portada, Listo, Volando, Pausa, Ajustes, Fin }
+    public enum Estado { Portada, Listo, Volando, Pausa, Ajustes, Fin, Mapa, Taller }
 
     public class Opciones
     {
@@ -38,8 +38,9 @@ namespace Chatarra
         public static Juego I;
         public Camera cam; public Estado estado; public float reloj, tiempo; public readonly Opciones op = new Opciones();
         public Nave nave; public Entrada entrada; public Cabina cabina; public Armas armas; public Enemigos enemigos; public Jefe jefe; public Capsulas capsulas; public Escenario mapa; public Interfaz ui;
+        public int mision, xpVuelo; Escenario[] mapas; Jefe[] jefes; bool enVuelo; float vueltaTaller, gira;
         public int tuercas, formaciones, respetadas, banco, nivel = 1, xp; public bool gano;
-        readonly List<Blanco> blancos = new List<Blanco>(); Modelo porFuera; bool listo;
+        readonly List<Blanco> blancos = new List<Blanco>(); Avioneta porFuera; bool listo;
         struct Evento { public float t; public System.Action f; } readonly List<Evento> guion = new List<Evento>(); int sigEv;
 
         public List<Blanco> Blancos() { return blancos; }
@@ -55,25 +56,25 @@ namespace Chatarra
 
         public void Arrancar()
         {
-            I = this; op.Leer(); banco = PlayerPrefs.GetInt("banco", 0); nivel = PlayerPrefs.GetInt("nivel", 1); xp = PlayerPrefs.GetInt("xp", 0);
-            if (cam == null) cam = Camera.main; cam.nearClipPlane = .06f; cam.farClipPlane = 700; Ambiente();
+            I = this; op.Leer(); banco = PlayerPrefs.GetInt("banco", 0); nivel = PlayerPrefs.GetInt("nivel", 1); xp = PlayerPrefs.GetInt("xp", 0); Garaje.Leer(nivel, xp);
+            if (cam == null) cam = Camera.main; cam.nearClipPlane = .06f; cam.farClipPlane = 760; RenderSettings.skybox = Recursos.I.cielo; Ambiente.Poner(Ambiente.Tarde);
             Efectos.Iniciar(transform, cam); Sonidos.Iniciar(gameObject);
-            entrada = new Entrada(); entrada.ActivarSensor(); nave = new Nave(); armas = new Armas(); cabina = new Cabina(transform); mapa = new Escenario(transform); enemigos = new Enemigos(transform); jefe = new Jefe(transform); capsulas = new Capsulas(transform);
-            ui = new Interfaz(transform, cam); porFuera = Modelo.Crear("tosferina", transform, 1.15f); Guion(); listo = true; Ir(Estado.Portada);
+            entrada = new Entrada(); entrada.ActivarSensor(); nave = new Nave(); armas = new Armas(); cabina = new Cabina(transform); mapas = new Escenario[] { new Escenario(transform), new EscenarioMar(transform) }; mapa = mapas[0]; enemigos = new Enemigos(transform); jefes = new Jefe[] { new Cosechadora(transform), new Acorazado(transform) }; jefe = jefes[0]; capsulas = new Capsulas(transform);
+            ui = new Interfaz(transform, cam); porFuera = new Avioneta(transform); Guion(); listo = true; Escena(0); Limpio(); nave.velocidad = 0; Ir(Estado.Portada);
         }
-        static void Ambiente()
+        /// <summary>Prepara un mundo: mapa, jefe, guion y la nave que le toca.</summary>
+        void Escena(int m)
         {
-            Shader.SetGlobalVector("_SolDir", new Vector3(-.50f, .34f, .80f).normalized); Shader.SetGlobalColor("_SolColor", new Color(1.02f, .72f, .42f)); Shader.SetGlobalColor("_AmbCielo", new Color(.62f, .62f, .70f)); Shader.SetGlobalColor("_AmbSuelo", new Color(.52f, .36f, .26f));
-            Shader.SetGlobalColor("_NieblaColor", new Color(.93f, .70f, .47f)); Shader.SetGlobalColor("_NieblaSol", new Color(1, .86f, .56f)); Shader.SetGlobalColor("_CieloAlto", new Color(.30f, .52f, .62f)); Shader.SetGlobalFloat("_NieblaDens", .0042f);
-            RenderSettings.skybox = Recursos.I.cielo;
+            for (int i = 0; i < mapas.Length; i++) mapas[i].go.SetActive(i == m); foreach (var x in jefes) x.Reiniciar(); mapa = mapas[m]; jefe = jefes[m]; Guion(); Sonidos.Tema(m == 1);
         }
+        public void Vestir(int tema, int traje) { porFuera.Vestir(mision, tema, traje); cabina.Vestir(mision, tema, traje); }
 
         // ================================================================ guion de la misión
         void En(float t, System.Action f) { guion.Add(new Evento { t = t, f = f }); }
         void Dice(float t, string q, string s) { En(t, () => ui.Radio(q, s, true)); }
         void Guion()
         {
-            guion.Clear();
+            guion.Clear(); if (mapa != null && mapa == mapas[1]) { GuionMar(); return; }
             En(.6f, () => ui.Titulo("VALLE DEL ÓXIDO", "Misión 1: Cobradores en el gallinero"));
             Dice(2.0f, "REMEDIOS", "¡Chispa! ¡Vuelan el taller! ¡Sácalos de mis gallinas!");
             Dice(8, "CAFETERA", "Inclina despacio. La avioneta tampoco sabe volar.");
@@ -89,15 +90,39 @@ namespace Chatarra
             Dice(170, "CAFETERA", "Detecto dientes. Muchos. Del tamaño de una cocina."); En(176, () => jefe.Entrar()); Dice(182, "REMEDIOS", "¡Esa cosa se comió mi lavadora!");
         }
 
+        void GuionMar()
+        {
+            En(.6f, () => ui.Titulo("MAR DE GRÚAS", "Misión 2: La aduana que cobra por la marea"));
+            Dice(2.2f, "REMEDIOS", "Le puse flotadores. Uno es más grande. No preguntes."); Dice(8, "CAFETERA", "Roza el agua: enfría las armas. También moja a los copilotos.");
+            En(12, () => enemigos.Formacion(4, 0, 17, 0)); Dice(20, "LUCERO", "...estoy sobre el mar... brilla como los ojos de mi niña...");
+            En(25, () => { enemigos.Lancha(-12); enemigos.Lancha(14); }); Dice(26, "CAFETERA", "Lanchas saltarinas. Cuando ellas suban, tú no.");
+            En(33, () => { capsulas.fija = 5; capsulas.Soltar(new Vector3(0, 18, 130), 0); }); Dice(34, "CAFETERA", "Arpón de grúa: atraviesa enemigos y engancha cápsulas.");
+            En(38, () => enemigos.Formacion(5, 6, 20, 1)); En(42, () => mapa.zona = 1); En(46, () => enemigos.CampoMinas(7)); Dice(48, "CAFETERA", "Minas con cara de pez globo. Se asustan de cerca. Y explotan.");
+            En(57, () => ui.Titulo("MERCADO FLOTANTE", "Todo se vende, hasta el viento")); Dice(60, "VENDEDORA", "¡Pan de alga! ¡Dos por un tornillo! ¡Agáchese, que pasa!");
+            En(64, () => { enemigos.Formacion(5, -5, 18, 0); enemigos.Torreta(16); }); En(74, () => enemigos.Mantas()); En(82, () => { enemigos.Torreta(-17); enemigos.Lancha(0); }); En(93, () => enemigos.Cazador());
+            En(96, () => mapa.zona = 2); En(102, () => { enemigos.Formacion(6, 0, 20, 2); capsulas.Soltar(new Vector3(-6, 20, 130), 1); });
+            En(112, () => ui.Titulo("LA GRAN OLA", "Entra. No mires atrás")); Dice(115, "REMEDIOS", "Tu madre voló una de estas antes de que nacieras. Cantando.");
+            En(118, () => enemigos.CampoMinas(6, 230)); En(127, () => { enemigos.Formacion(5, 0, 18, 1); enemigos.Lancha(10); }); En(137, () => { enemigos.Formacion(6, 0, 19, 2); capsulas.Soltar(new Vector3(4, 18, 130), 2); });
+            En(140, () => mapa.zona = 3); En(148, () => enemigos.Cazador()); En(156, () => ui.Titulo("BAHÍA DE LA ADUANA", "Amanece, y el faro canta")); En(158, () => Sonidos.Toca("nana", .7f, 1)); Dice(160, "CAFETERA", "Ese faro silba lo mismo que tu abuela cuando cocina.");
+            En(162, () => { enemigos.Formacion(5, 5, 18, 0); enemigos.Torreta(-15); enemigos.Lancha(-10); }); En(172, () => capsulas.Soltar(new Vector3(-5, 18, 130), 0)); Dice(174, "CAFETERA", "Barco enorme. Tiene su propio código postal."); En(180, () => jefe.Entrar()); Dice(186, "VÍBORA", "Aquí Valcárcel. Esa avioneta no debería volar. Húndanla.");
+        }
+        void Cielos()
+        {
+            if (mapa == mapas[0]) { Ambiente.Poner(Ambiente.Tarde); return; } if (mapa.zona == 4) { Ambiente.Poner(Ambiente.Bodega); return; }
+            if (tiempo < 95) Ambiente.Poner(Ambiente.MarNoche, Ambiente.MarMadrugada, Mathf.SmoothStep(0, 1, (tiempo - 45) / 50)); else Ambiente.Poner(Ambiente.MarMadrugada, Ambiente.MarAlba, Mathf.SmoothStep(0, 1, (tiempo - 125) / 45));
+        }
+
         // ================================================================ estados
+        static bool Afuera(Estado e) { return e == Estado.Portada || e == Estado.Mapa || e == Estado.Taller || e == Estado.Listo; }
         public void Ir(Estado e)
         {
-            var antes = estado; estado = e; ui.Mostrar(e); bool afuera = e == Estado.Portada || (e == Estado.Ajustes && antes == Estado.Portada) || (e == Estado.Listo); porFuera.go.SetActive(afuera); cabina.Ver(!afuera); Sonidos.Pausa(e == Estado.Pausa || e == Estado.Ajustes);
-            if ((e == Estado.Portada || e == Estado.Listo) && antes != Estado.Ajustes && !(e == Estado.Listo && antes == Estado.Portada)) { Limpio(); nave.velocidad = 0; }
-           
+            var antes = estado; estado = e; bool afuera = Afuera(e) || (e == Estado.Ajustes && Afuera(antes));
+            if (afuera && enVuelo) { enVuelo = false; Escena(0); Limpio(); nave.velocidad = 0; }
+            if (e == Estado.Portada) mision = 0; if (afuera) Vestir(Garaje.tema, Garaje.traje);
+            porFuera.go.SetActive(afuera); cabina.Ver(!afuera); ui.Mostrar(e); Sonidos.Pausa(e == Estado.Pausa || e == Estado.Ajustes);
         }
-        void Limpio() { nave.Reiniciar(); armas.Reiniciar(); enemigos.Reiniciar(); jefe.Reiniciar(); capsulas.Reiniciar(); mapa.Reiniciar(); Efectos.Reiniciar(); ui.Reiniciar(); tiempo = 0; sigEv = 0; tuercas = formaciones = respetadas = 0; gano = false; }
-        public void Despegar() { Limpio(); entrada.Reiniciar(); Ir(Estado.Volando); Sonidos.Toca("tos", 1); }
+        void Limpio() { nave.Reiniciar(); armas.Reiniciar(); enemigos.Reiniciar(); jefe.Reiniciar(); capsulas.Reiniciar(); mapa.Reiniciar(); Efectos.Reiniciar(); ui.Reiniciar(); tiempo = 0; sigEv = 0; tuercas = formaciones = respetadas = xpVuelo = 0; gano = false; }
+        public void Despegar() { Escena(mision); Limpio(); Vestir(Garaje.tema, Garaje.traje); enVuelo = true; entrada.Reiniciar(); Ir(Estado.Volando); Sonidos.Toca("tos", 1); }
 
         public void Tick(float dt)
         {
@@ -107,12 +132,12 @@ namespace Chatarra
             else Efectos.Tick(estado == Estado.Fin ? dt : 0, 0);
             Efectos.Subir(); ui.Tick(this, dt); Sonidos.Tick(entrada.gas, nave.velocidad, estado == Estado.Volando, nave.ahogo > 0);
 #if UNITY_ANDROID && !UNITY_EDITOR
-            if (Input.GetKeyDown(KeyCode.Escape)) { if (estado == Estado.Volando) Ir(Estado.Pausa); else if (estado == Estado.Portada) Application.Quit(); else if (estado == Estado.Pausa) Ir(Estado.Volando); }
+            if (Input.GetKeyDown(KeyCode.Escape)) { if (estado == Estado.Volando) Ir(Estado.Pausa); else if (estado == Estado.Portada) Application.Quit(); else if (estado == Estado.Mapa || estado == Estado.Taller || estado == Estado.Listo) Ir(Estado.Portada); else if (estado == Estado.Pausa) Ir(Estado.Volando); }
 #endif
         }
         void Volar(float dt)
         {
-            tiempo += dt; entrada.Tick(dt); if (entrada.pausa) { Ir(Estado.Pausa); return; }
+            tiempo += dt; Cielos(); entrada.Tick(dt); if (entrada.pausa) { Ir(Estado.Pausa); return; }
             while (sigEv < guion.Count && tiempo >= guion[sigEv].t) guion[sigEv++].f();
             nave.Tick(entrada, dt); mapa.Tick(nave, dt); cabina.Tick(nave, armas, cam, dt, reloj);
             enemigos.Tick(nave, dt, reloj); jefe.Tick(nave, dt);
@@ -121,12 +146,24 @@ namespace Chatarra
         }
         void Portada(float dt)
         {
-            porFuera.tr.position = new Vector3(1, .1f, 8); porFuera.tr.rotation = Quaternion.Euler(-6, 205, 0); float tos = Mathf.Repeat(reloj, 5); porFuera.G("helice").localRotation = Quaternion.Euler(0, 0, reloj * (tos > 4.2f ? 90 : 620));
-            float a = Mathf.Sin(reloj * .13f) * .35f; Vector3 c = new Vector3(0, 2.0f, 8); cam.transform.position = c + new Vector3(Mathf.Sin(a) * 10.5f + 1, .9f, -Mathf.Cos(a) * 10.5f); cam.transform.rotation = Quaternion.LookRotation(c + Vector3.up * .5f - cam.transform.position); cam.fieldOfView = 50;
-            Vector3 esc = porFuera.tr.TransformPoint(new Vector3(.8f, 1.7f, 1.6f)); if (Random.value < dt * 9) Efectos.Humo(esc, new Vector3(.4f, 1.1f, .3f), .16f, new Color(.12f, .1f, .09f, .5f), 1.6f, false);
-            if (tos > 4.2f && Random.value < dt * 16) Efectos.Humo(esc, new Vector3(1, 2, .5f), .3f, new Color(.08f, .06f, .06f, .7f), 1.4f, false);
+            bool taller = estado == Estado.Taller; Ambiente.Poner(taller || estado == Estado.Mapa ? Ambiente.NocheTaller : Ambiente.Tarde);
+            float tos = Mathf.Repeat(reloj, 5); porFuera.tr.position = new Vector3(1, .1f, 8); porFuera.tr.rotation = Quaternion.Euler(-6, 205, 0); porFuera.Girar(reloj * (tos > 4.2f ? 90 : 620), reloj);
+            if (taller)
+            {   // gira sola; con el dedo la giras tú
+                if (Input.touchCount == 1) { var q = Input.GetTouch(0); float x = q.position.x / Pantalla.W; if (x > .32f && x < .68f) { vueltaTaller += q.deltaPosition.x / Pantalla.U * .8f; gira = 2; } } gira -= dt; if (gira <= 0) vueltaTaller += dt * 14;
+                ui.mirarPiloto -= dt; float k = ui.mirarPiloto > 0 ? 1 : 0; acerca = Mathf.Lerp(acerca, k, 1 - Mathf.Exp(-dt * 3.5f)); porFuera.tr.position = new Vector3(0, .1f, 8); porFuera.tr.rotation = Quaternion.Euler(-6 * (1 - acerca), 205 + vueltaTaller * (1 - acerca) + acerca * Mathf.Sin(reloj * .8f) * 28 - acerca * 25, 0);
+                Vector3 mira = Vector3.Lerp(new Vector3(0, 2.0f, 8), porFuera.tr.TransformPoint(new Vector3(0, 2.15f, -.3f)), acerca); cam.transform.position = mira + Vector3.Lerp(new Vector3(0, .7f, -14.5f), new Vector3(0, .1f, -4.6f), acerca); cam.transform.rotation = Quaternion.LookRotation(mira + Vector3.up * Mathf.Lerp(1.5f, 0, acerca) - cam.transform.position); cam.fieldOfView = 46;
+                Vector3 fa = new Vector3(-9, 5.2f, 15); Efectos.Punto(fa, 2.6f, new Color(1, .72f, .35f, .5f)); Efectos.Punto(new Vector3(10, 4.4f, 17), 2.0f, new Color(1, .62f, .30f, .4f));
+            }
+            else { float a = Mathf.Sin(reloj * .13f) * .35f; Vector3 c = new Vector3(0, 2.0f, 8); cam.transform.position = c + new Vector3(Mathf.Sin(a) * 10.5f + 1, .9f, -Mathf.Cos(a) * 10.5f); cam.transform.rotation = Quaternion.LookRotation(c + Vector3.up * .5f - cam.transform.position); cam.fieldOfView = 50; }
+            Vector3 esc = porFuera.tr.TransformPoint(new Vector3(.8f, 1.7f, 1.6f)); if (Random.value < dt * 9) Efectos.Humo(esc, new Vector3(.4f, 1.1f, .3f), .16f, Garaje.Humo(new Color(.12f, .1f, .09f, .5f)), 1.6f, false);
+            if (tos > 4.2f && Random.value < dt * 16) Efectos.Humo(esc, new Vector3(1, 2, .5f), .3f, Garaje.Humo(new Color(.08f, .06f, .06f, .7f)), 1.4f, false);
             mapa.Tick(nave, 0); Efectos.Tick(dt, 0);
         }
+        float acerca;
+        public void Mejorado(int k) { Vestir(ui.verTema, ui.verTraje); ui.mirarPiloto = 0; Fiesta(new Color(1, .72f, .3f)); }
+        public void Estreno() { Vestir(ui.verTema, ui.verTraje); Fiesta(new Color(.5f, .95f, .9f)); }
+        void Fiesta(Color c) { Sonidos.Toca("mejora", 1); Vibrar.Ms(120, 180); for (int i = 0; i < 7; i++) Efectos.Chispas(porFuera.tr.TransformPoint(new Vector3(Random.Range(-4f, 3.4f), Random.Range(.8f, 2f), Random.Range(-3f, 2.4f))), 12, c, 5); }
 
         // ================================================================ sucesos
         public void Ganar(int n, Vector3 p) { tuercas += n; if (n > 0) Efectos.Chispas(p, 6, new Color(1, .85f, .35f), 12); }
@@ -134,22 +171,22 @@ namespace Chatarra
         public void Pulso()
         {
             enemigos.Limpiar(); Sonidos.Toca("pulso", 1); Vibrar.Ms(220, 200); nave.sacudida = .4f; nave.invul = Mathf.Max(nave.invul, .6f); ui.Destello(new Color(.7f, .95f, 1)); Vector3 p = nave.pos + Vector3.forward * 14;
-            for (int i = 1; i < 5; i++) Efectos.Aro(p, i * 5, .5f, new Color(.5f, .9f, 1, 1), 28); foreach (var e in new List<Enemigo>(enemigos.todos)) if (e.vivo && e.tipo == Tipo.Lavadora) enemigos.Matar(e);
+            for (int i = 1; i < 5; i++) Efectos.Aro(p, i * 5, .5f, new Color(.5f, .9f, 1, 1), 28); foreach (var e in new List<Enemigo>(enemigos.todos)) if (e.vivo && (e.tipo == Tipo.Lavadora || e.tipo == Tipo.Mina)) { if (e.tipo == Tipo.Mina) nave.invul = .6f; enemigos.Matar(e); }
         }
         public void Perder()
         {
-            if (estado != Estado.Volando) return; Guardar(0); Sonidos.Toca("tos", 1, .6f); Sonidos.Toca("explosion", .8f, .7f);
-            ui.Final("LA TOSFERINA SE ACOSTÓ", "REMEDIOS: \"Nada está roto del todo. Ven, la arreglamos.\"\n\nTuercas rescatadas: " + tuercas + "\nDerribados: " + enemigos.derribados); Ir(Estado.Fin);
+            if (estado != Estado.Volando) return; int gx = xpVuelo; Guardar(gx); Sonidos.Toca("tos", 1, .6f); Sonidos.Toca("explosion", .8f, .7f);
+            ui.Final(mision == 1 ? "LA GAVIOTA SE SENTÓ EN EL AGUA" : "LA TOSFERINA SE ACOSTÓ", "REMEDIOS: \"Nada está roto del todo. Ven, la arreglamos.\"\n\nXP +" + gx + "     Tuercas rescatadas: " + tuercas + "\nDerribados: " + enemigos.derribados); Ir(Estado.Fin);
         }
         public void Ganaste()
         {
-            if (estado != Estado.Volando) return; gano = true; bool limpio = nave.golpes == 0; int oleadas = 7; float extra = (limpio ? .2f : 0) + (formaciones >= oleadas ? .1f : 0) + (respetadas > 0 ? .1f : 0); int gana = Mathf.RoundToInt(100 * (1 + extra)); tuercas += 250; int antes = nivel; Guardar(gana); Sonidos.Toca("capsula", 1);
-            ui.Final("¡MISIÓN CUMPLIDA!", "REMEDIOS: \"Baja ya, que se enfría la cena.\"\n\nXP +" + gana + (nivel > antes ? "     ¡SUBES AL NIVEL " + nivel + "!" : "") + "\nTuercas +" + tuercas + "     Formaciones " + formaciones + "     Criaturas respetadas " + respetadas + (limpio ? "\n¡SIN UN RASGUÑO!" : "\nImpactos recibidos: " + nave.golpes)); Ir(Estado.Fin);
+            if (estado != Estado.Volando) return; gano = true; bool limpio = nave.golpes == 0; int oleadas = 7; float extra = (limpio ? .2f : 0) + (formaciones >= oleadas ? .1f : 0) + (respetadas > 0 ? .1f : 0); int gana = Mathf.RoundToInt(Costo(mision + 1) * (1 + extra)) + xpVuelo; tuercas += 250 + 50 * mision; Garaje.ganadas |= 1 << mision; int antes = nivel; Guardar(gana); Sonidos.Toca("capsula", 1);
+            ui.Final("¡MISIÓN CUMPLIDA!", (mision == 1 ? "CAFETERA: \"Amanece. La señal de tu madre ahora viene de la selva.\"" : "REMEDIOS: \"Baja ya, que se enfría la cena.\"") + "\n\nXP +" + gana + (nivel > antes ? "     ¡SUBES AL NIVEL " + nivel + "!" : "") + "\nTuercas +" + tuercas + "     Formaciones " + formaciones + "     Criaturas respetadas " + respetadas + (limpio ? "\n¡SIN UN RASGUÑO!" : "\nImpactos recibidos: " + nave.golpes)); Ir(Estado.Fin);
         }
         void Guardar(int ganaXp)
         {
-            banco += tuercas; xp += ganaXp; while (nivel < 41 && xp >= Costo(nivel)) { xp -= Costo(nivel); nivel++; }
-            if (entrada.piloto != null) return; PlayerPrefs.SetInt("banco", banco); PlayerPrefs.SetInt("nivel", nivel); PlayerPrefs.SetInt("xp", xp); PlayerPrefs.Save();
+            banco += tuercas; xp += ganaXp; Garaje.xp += ganaXp; while (nivel < 41 && xp >= Costo(nivel)) { xp -= Costo(nivel); nivel++; }
+            if (entrada.piloto != null) return; PlayerPrefs.SetInt("banco", banco); PlayerPrefs.SetInt("nivel", nivel); PlayerPrefs.SetInt("xp", xp); Garaje.Guardar();
         }
         public static int Costo(int n) { return Mathf.RoundToInt(100 * Mathf.Pow(n, 1.5f)); }
     }
