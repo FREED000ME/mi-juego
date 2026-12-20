@@ -1,0 +1,115 @@
+using System.IO;
+using System.Linq;
+using Chatarra;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+/// <summary>Gancho de Forja3D: deja el proyecto listo y vuela una misión de prueba antes de compilar.</summary>
+public static class Forja3DPreparar
+{
+    const string Escena = "Assets/Scenes/Valle.unity", Mat = "Assets/Materiales";
+
+    [MenuItem("Chatarra Celeste/Preparar todo")]
+    public static void Preparar()
+    {
+        Debug.Log("[Forja3D] Chatarra Celeste: preparando…");
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        var ps = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset").FirstOrDefault(o => o is PlayerSettings);
+        if (ps != null) { var so = new SerializedObject(ps); var p = so.FindProperty("activeInputHandler"); if (p != null && p.intValue != 2) { p.intValue = 2; so.ApplyModifiedPropertiesWithoutUndo(); } }
+        PlayerSettings.companyName = "Forja3D"; PlayerSettings.productName = "Chatarra Celeste"; PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
+        PlayerSettings.colorSpace = ColorSpace.Gamma; PlayerSettings.SplashScreen.backgroundColor = new Color(.20f, .12f, .08f); PlayerSettings.Android.optimizedFramePacing = true;
+        QualitySettings.antiAliasing = 4; QualitySettings.shadows = ShadowQuality.Disable; QualitySettings.vSyncCount = 0;
+        Icono(); CrearEscena(); AssetDatabase.SaveAssets();
+        Prueba.Volar();
+        EditorSceneManager.OpenScene(Escena, OpenSceneMode.Single);
+        Debug.Log("[Forja3D] Chatarra Celeste: lista.");
+    }
+    static void Icono()
+    {
+        var imp = AssetImporter.GetAtPath("Assets/Arte/icono.png") as TextureImporter; if (imp == null) return;
+        imp.npotScale = TextureImporterNPOTScale.None; imp.mipmapEnabled = false; imp.textureCompression = TextureImporterCompression.Uncompressed; imp.SaveAndReimport();
+        var t = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Arte/icono.png"); PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { t }, IconKind.Any);
+        try
+        {
+            foreach (var k in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.Android))
+            {
+                var ic = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, k); if (ic == null) continue;
+                foreach (var i in ic) { if (i.maxLayerCount >= 2) i.SetTextures(t, t); else i.SetTextures(t); } PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, k, ic);
+            }
+        }
+        catch (System.Exception e) { Debug.LogWarning("[Forja3D] Ícono: " + e.Message); }
+    }
+    static Material M(string n)
+    {
+        var sh = Shader.Find("Chatarra/" + n); if (sh == null) throw new System.Exception("[Forja3D] ERROR: falta el shader " + n);
+        if (ShaderUtil.ShaderHasError(sh)) foreach (var m in ShaderUtil.GetShaderMessages(sh)) Debug.LogError("[Forja3D] ERROR shader " + n + ": " + m.message + " línea " + m.line);
+        string r = Mat + "/" + n + ".mat"; var mat = AssetDatabase.LoadAssetAtPath<Material>(r); if (mat == null) { mat = new Material(sh); AssetDatabase.CreateAsset(mat, r); } else mat.shader = sh; EditorUtility.SetDirty(mat); return mat;
+    }
+    static void CrearEscena()
+    {
+        foreach (var c in new[] { "Materiales", "Scenes" }) if (!AssetDatabase.IsValidFolder("Assets/" + c)) AssetDatabase.CreateFolder("Assets", c);
+        Material mundo = M("Mundo"), brillo = M("Brillo"), humo = M("Humo"), cielo = M("Cielo"); AssetDatabase.SaveAssets();
+        var e = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        var cg = new GameObject("Camara") { tag = "MainCamera" }; var cam = cg.AddComponent<Camera>(); cam.clearFlags = CameraClearFlags.Skybox; cg.AddComponent<AudioListener>();
+        var g = new GameObject("Juego"); var r = g.AddComponent<Recursos>(); r.mundo = mundo; r.brillo = brillo; r.humo = humo; r.cielo = cielo; g.AddComponent<Juego>().cam = cam; RenderSettings.skybox = cielo; RenderSettings.fog = false;
+        EditorSceneManager.SaveScene(e, Escena); EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Escena, true) };
+    }
+}
+
+/// <summary>Vuela la misión con un piloto automático, guarda fotos en capturas/ y anota el equilibrio en capturas/prueba.txt.</summary>
+public static class Prueba
+{
+    const int W = 1600, H = 720; static StreamWriter log; static RenderTexture rt; static Juego j; static int foto;
+    static void Di(string s) { log.WriteLine(s); log.Flush(); Debug.Log("[Forja3D] Prueba: " + s); }
+
+    public static void Volar()
+    {
+        Directory.CreateDirectory("capturas"); log = new StreamWriter("capturas/prueba.txt"); foto = 0; Application.LogCallback oye = (m, s, t) => { if (t == LogType.Exception || (t == LogType.Error && !m.Contains("Prueba"))) { log.WriteLine(t + ": " + m + "\n" + s); log.Flush(); } };
+        Application.logMessageReceived += oye;
+        try
+        {
+            Pantalla.fijoW = W; Pantalla.fijoH = H; Pantalla.fijoU = 2; rt = new RenderTexture(W, H, 24) { antiAliasing = 4 };
+            j = Object.FindFirstObjectByType<Juego>(); j.cam.targetTexture = rt; j.cam.aspect = W / (float)H; Random.InitState(7);
+            j.Arrancar(); j.ui.canvas.renderMode = RenderMode.ScreenSpaceCamera; j.ui.canvas.worldCamera = j.cam; j.ui.canvas.planeDistance = .1f;
+            for (int i = 0; i < 90; i++) j.Tick(1 / 60f); Foto("portada"); j.Ir(Estado.Listo); j.Tick(1 / 60f); Foto("listo"); j.Ir(Estado.Portada); j.Ir(Estado.Ajustes); j.Tick(.02f); Foto("ajustes"); j.Ir(Estado.Portada);
+            for (int v = 0; v < 3; v++) Mision(v);
+            j.Ir(Estado.Portada); j.Despegar(); j.entrada.piloto = (e, dt) => { e.eje = new Vector2(Mathf.Sin(j.tiempo * .5f) * .4f, 0); e.gas = .6f; };
+            for (int a = 0; a < Armas.D.Length; a++) { for (int i = 0; i < 60 * 5; i++) j.Tick(1 / 60f); j.nave.casco = 100; if (a < 2) { if (a == 1) j.armas.Cambiar(); } else j.armas.Recoger(a); for (int i = 0; i < 34; i++) j.Tick(1 / 60f); Foto("mira_" + (a + 1)); }
+        }
+        catch (System.Exception e) { Di("FALLO " + e); }
+        finally { Application.logMessageReceived -= oye; log.Close(); Pantalla.fijoW = Pantalla.fijoH = 0; Pantalla.fijoU = 0; if (j != null) j.cam.targetTexture = null; }
+    }
+    static void Foto(string n)
+    {
+        Canvas.ForceUpdateCanvases(); j.cam.Render(); RenderTexture.active = rt; var t = new Texture2D(W, H, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, W, H), 0, 0); t.Apply(); RenderTexture.active = null;
+        File.WriteAllBytes("capturas/" + (foto++).ToString("00") + "_" + n + ".jpg", t.EncodeToJPG(82)); Object.DestroyImmediate(t);
+    }
+    /// <summary>v = 0 piloto hábil, 1 normal, 2 torpe (no esquiva).</summary>
+    static void Mision(int v)
+    {
+        j.Ir(Estado.Portada); j.Despegar(); j.entrada.piloto = (e, dt) => Piloto(e, v); float[] t = { 4, 9, 17, 31, 38.5f, 47, 64, 74, 88, 100, 112.2f, 122, 136, 148.6f, 158, 179.5f, 186, 191, 198, 206, 214 }; int k = 0; int balas = 0; float tj = 0; var reloj = System.Diagnostics.Stopwatch.StartNew(); float tProximo = 30;
+        while (j.estado == Estado.Volando && j.tiempo < 420)
+        {
+            j.Tick(1 / 60f); balas = Mathf.Max(balas, j.enemigos.balasVivas); if (j.jefe.activo) tj += 1 / 60f;
+            if (v == 0 && k < t.Length && j.tiempo >= t[k]) { Foto("vuelo_" + Mathf.RoundToInt(t[k])); k++; } if (j.tiempo > tProximo) { tProximo += 30; Di("  t=" + (int)j.tiempo + " casco " + (int)j.nave.casco + " golpes " + j.nave.golpes + " derribados " + j.enemigos.derribados + " jefe " + j.jefe.Vida.ToString("0.00") + " vel " + (int)j.nave.velocidad); }
+            if (v == 0 && j.jefe.Muriendo && k < 100) { k = 100; for (int i = 0; i < 205; i++) j.Tick(1 / 60f); Foto("estornudo"); }
+        }
+        Di("piloto " + v + (j.gano ? " GANA" : " pierde") + " en " + (int)j.tiempo + " s · casco " + (int)j.nave.casco + " · golpes " + j.nave.golpes + " · derribados " + j.enemigos.derribados + " · formaciones " + j.formaciones + " · respetadas " + j.respetadas + " · tuercas " + j.tuercas + " · balas máx " + balas + " · jefe " + (int)tj + " s · simulado en " + reloj.ElapsedMilliseconds / 1000 + " s reales");
+        if (v < 2) Foto("fin_" + v);
+    }
+    static void Piloto(Entrada e, int v)
+    {
+        var n = j.nave; e.turbo = e.pulso = e.cambiarArma = false; e.maniobra = Maniobra.Ninguna; e.escudo = false; e.gas = .62f; e.especial = false; Vector2 meta = new Vector2(0, 18); float mejor = 999; e.fuego = j.armas.calor < .8f;
+        Blanco b = null; foreach (var x in j.Blancos()) if (x.Vivo && x.Pos.z > 15 && x.Pos.z < mejor && !(x is Enemigo g && g.tipo == Tipo.Gusano)) { mejor = x.Pos.z; b = x; }
+        if (b != null) meta = new Vector2(b.Pos.x * .75f, Mathf.Max(6, b.Pos.y - 2)); else if (j.armas.objetivo is Enemigo q && q.tipo == Tipo.Gusano) e.fuego = false;
+        var c = j.capsulas.Cercana; if (c.HasValue && c.Value.z < 90) meta = c.Value;
+        var es = j.mapa.Estorbo(n); if (es.HasValue && v < 2) meta.x = n.pos.x + (n.pos.x > es.Value.x ? 14 : -14);
+        e.eje = Vector2.ClampMagnitude((meta - (Vector2)n.pos) * (v == 0 ? .16f : .10f), 1);
+        if (v < 2 && Random.value < (v == 0 ? .05f : .012f)) { if (j.enemigos.HayDetras) e.maniobra = Maniobra.Rizo; else foreach (var x in j.enemigos.todos) if (x.vivo && x.p.z > 0 && x.p.z < 30 && ((Vector2)(x.p - n.pos)).magnitude < 5 && x.tipo != Tipo.Torreta) e.maniobra = x.p.x > n.pos.x ? Maniobra.TonelI : Maniobra.TonelD; }
+        if (v == 0 && j.enemigos.balasVivas > 2) e.escudo = Mathf.Repeat(j.tiempo, 2.4f) < .7f; if (j.armas.focos >= 1 && b != null && mejor < 120) e.especial = Mathf.Repeat(j.tiempo, 9) < 1.4f;
+    }
+}
