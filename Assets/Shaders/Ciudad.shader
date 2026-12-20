@@ -39,7 +39,7 @@ Shader "PedalExpress/Ciudad"
             }
 
             float hash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
-            float _Nubosidad;
+            float _Mojado;
             float ruido(float2 x)
             {
                 float2 i = floor(x), f = frac(x);
@@ -88,7 +88,7 @@ Shader "PedalExpress/Ciudad"
                     base += piedras * 0.07;
                     base *= 1.0 - grieta * 0.55;
                     // mojado: más oscuro, brillo del sol y charcos que reflejan el cielo
-                    float mojado = _Nubosidad;
+                    float mojado = _Mojado;
                     float charco = smoothstep(0.58, 0.64, fbm3(w * 0.09 + 13.0)) * mojado;
                     base *= 1.0 - 0.35 * mojado;
                     float3 v = normalize(_WorldSpaceCameraPos - i.wpos);
@@ -111,7 +111,7 @@ Shader "PedalExpress/Ciudad"
                     g = lerp(g, float3(0.36, 0.27, 0.17), tierra * 0.7);
                     float lumBase = dot(base, float3(0.3, 0.59, 0.11)) / 0.4;
                     base = g * (0.75 + 0.5 * hojas) * clamp(lumBase, 0.7, 1.3);
-                    base *= 1.0 - 0.2 * _Nubosidad;
+                    base *= 1.0 - 0.2 * _Mojado;
                 }
                 float3 c2 = base * (_LightColor0.rgb * dif + amb) + emis + extra;
                 UNITY_APPLY_FOG(i.fogCoord, c2);

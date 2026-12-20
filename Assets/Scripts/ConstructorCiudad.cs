@@ -218,9 +218,9 @@ namespace PedalExpress
             RielMundo(wa, wb, postes);
         }
 
-        static void RielMundo(Vector3 wa, Vector3 wb, bool postes)
+        static void RielMundo(Vector3 wa, Vector3 wb, bool postes, Color? color = null)
         {
-            T((wa + wb) * .5f).opaco.Tubo(wa, wb, .06f, Metal, 6);
+            T((wa + wb) * .5f).opaco.Tubo(wa, wb, .06f, color ?? Metal, 6);
             if (postes)
             {
                 float largo = Vector3.Distance(wa, wb);
@@ -830,6 +830,10 @@ namespace PedalExpress
                         }
                         Colisionador(W(c), new Vector3(8.5f, 2.2f, .3f) * mEsc, WR(90 * lado));
                     }
+                    // barra amarilla de agarre sobre la barda (para saltar y agarrarse)
+                    Vector3 ba = Quaternion.Euler(0, 90 * lado, 0) * new Vector3(k * 9 - 4.1f, 2.28f, -33);
+                    Vector3 bb = Quaternion.Euler(0, 90 * lado, 0) * new Vector3(k * 9 + 4.1f, 2.28f, -33);
+                    RielMundo(W(ba), W(bb), false, new Color(1f, .82f, .1f));
                     else B(c, new Vector3(8.5f, 2.2f, .15f), new Color(.85f, .55f, .15f), true, Tipo.Liso, 90 * lado);
                 }
             // montículos de tierra (rampa y bajada)

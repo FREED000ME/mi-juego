@@ -5,7 +5,7 @@ namespace PedalExpress
     /// <summary>Referencias que la escena guarda para que entren en el APK (materiales, sol y mapa OSM opcional).</summary>
     public class Recursos : MonoBehaviour
     {
-        public Material ciudad, brillo, brilloNoche, cielo, modelo;
+        public Material ciudad, brillo, brilloNoche, cielo, modelo, sombra;
         public Light sol;
         [Tooltip("Mapa exportado de openstreetmap.org (renombrado a .xml). Vacío = ciudad procedural.")]
         public TextAsset mapaOSM;

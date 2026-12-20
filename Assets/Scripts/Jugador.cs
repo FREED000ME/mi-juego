@@ -16,6 +16,10 @@ namespace PedalExpress
         // ---------------------------------------------------------- estadísticas (las pone Juego según bici y accesorios)
         public float velMax = 12f, acel = 4.2f, saltoF = 1f, giroF = 1f, trucosF = 1f, tolerancia = 38f, agarre = 1f, amortiguacion;
         public float turbo; // segundos restantes de turbo
+        float enRampa;                 // >0: acabamos de subir una rampa con el potenciador
+        public float ImpulsoVisual;    // para el destello "IMPULSO" del HUD
+        public float Equilibrio;       // -1..1 en un agarre de barra (0 = centrado)
+        public bool EnAgarre => estado == Estado.Grind;
 
         // ---------------------------------------------------------- estado público
         public Estado estado = Estado.Normal;
@@ -134,6 +138,7 @@ namespace PedalExpress
             if (jinete != null)
                 foreach (var r in ciclista.raiz.GetComponentsInChildren<Renderer>(true))
                     if (!r.transform.IsChildOf(jinete.modelo)) r.enabled = false;
+            Sombras.Agregar(cont.gameObject);
             faro.transform.SetParent(bici.faro, false);
             faro.transform.localPosition = Vector3.zero;
             faro.transform.localRotation = Quaternion.Euler(8, 0, 0);
@@ -199,6 +204,8 @@ namespace PedalExpress
             bool soltoSalto = fuerzaSalto > 0;
             if (estado == Estado.Estacionado) return;
             if (turbo > 0) turbo -= dt;
+            if (enRampa > 0) enRampa -= dt;
+            if (ImpulsoVisual > 0) ImpulsoVisual -= dt * 1.5f;
             if (enfriarRiel > 0) enfriarRiel -= dt;
 
             if (estado == Estado.Caido)
@@ -262,7 +269,18 @@ namespace PedalExpress
                 else velocidad = Mathf.MoveTowards(velocidad, meta, .8f * dt);
             }
             velocidad -= velocidad * .06f * dt;
-            velocidad += Vector3.Dot(Physics.gravity, adelante) * dt * .9f; // pendientes
+            // pendientes. En rampas: potenciador que no deja que la gravedad te regrese y te lleva a la
+            // velocidad de salto (más alta mientras más empinada); al despegar suma un impulso hacia arriba
+            float subida = -Vector3.Dot(Physics.gravity, adelante);
+            if (subida > 1.2f && velocidad > .8f && !Controles.Freno && normal.y < .985f)
+            {
+                float minimo = Mathf.Lerp(9f, 13.5f, Mathf.InverseLerp(1.2f, 7f, subida));
+                if (velocidad < minimo) velocidad = Mathf.MoveTowards(velocidad, minimo, 22f * dt);
+                enRampa = .3f;
+                ImpulsoVisual = 1f;
+                if (turbo < .5f) turbo = .5f;
+            }
+            else velocidad += Vector3.Dot(Physics.gravity, adelante) * dt * .9f;
             velocidad = Mathf.Clamp(velocidad, -3f, 34f);
 
             // girar alrededor de la normal
@@ -323,6 +341,13 @@ namespace PedalExpress
                 float sube = Mathf.Max(rb.linearVelocity.magnitude, 3f);
                 rb.linearVelocity = Vector3.up * sube + plano * .35f;
                 giroVisualVert = 0;
+            }
+            else if (enRampa > 0)
+            {
+                // salida de rampa con potenciador: salto alto y largo en cualquier rampa
+                rb.linearVelocity += (normal * 2.4f + Vector3.up * 1.8f) * saltoF;
+                enRampa = 0;
+                Sonidos.Reproducir("salto", .6f);
             }
             enManual = false;
         }
@@ -386,10 +411,13 @@ namespace PedalExpress
                 if (r == rielAnterior && enfriarRiel > 0) continue;
                 Vector3 q = Geometria.CercanoSegmento(p, r.a, r.b, out float t);
                 Vector3 d = p - q;
-                if (Mathf.Abs(d.y) > .55f || new Vector2(d.x, d.z).magnitude > .6f) continue;
+                // si saltaste hace poco, la bici "se agarra" de barras más altas o algo alejadas
+                bool salto = tiempoDesdeSalto < 1.8f;
+                float tolY = salto ? 1.35f : .55f, tolH = salto ? 1.1f : .6f;
+                if (d.y > .55f || d.y < -tolY || new Vector2(d.x, d.z).magnitude > tolH) continue;
                 Vector3 dirR = r.Dir;
                 float alineado = Vector3.Dot(vh.normalized, new Vector3(dirR.x, 0, dirR.z).normalized);
-                if (Mathf.Abs(alineado) < .55f) continue;
+                if (Mathf.Abs(alineado) < (salto ? .4f : .55f)) continue;
                 if ((t <= .01f && alineado < 0) || (t >= .99f && alineado > 0)) continue;
                 EmpezarGrind(r, t, alineado > 0 ? 1f : -1f, vh.magnitude);
                 return;
@@ -404,6 +432,7 @@ namespace PedalExpress
             riel = r; sRiel = t * r.Largo; dirRiel = dir;
             velocidad = Mathf.Max(rapidez, 4f);
             tiempoGrind = 0;
+            Equilibrio = Random.Range(-.18f, .18f);
             EnSuelo = false;
             AgregarTruco("Grind", 200);
             Sonidos.Reproducir("grind", .6f);
@@ -414,14 +443,29 @@ namespace PedalExpress
             tiempoGrind += dt;
             velocidad = Mathf.Max(3f, velocidad - .8f * dt + Vector3.Dot(Physics.gravity, riel.Dir * dirRiel) * dt * .6f);
             sRiel += velocidad * dirRiel * dt;
-            comboPuntos += Mathf.RoundToInt(120 * dt * 10) / 10 + 1;
+            // barra de equilibrio: se inclina sola (cada vez más) y tú la corriges girando el teléfono
+            float inestable = .9f + tiempoGrind * .1f;
+            Equilibrio += (Equilibrio * inestable + (Mathf.PerlinNoise(Time.time * 1.4f, 7.3f) - .5f) * 1.7f) * dt;
+            Equilibrio += Controles.Giro * 2.1f * dt;
+            if (Mathf.Abs(Equilibrio) >= 1f)
+            {
+                estado = Estado.Normal;
+                rielAnterior = riel; enfriarRiel = .6f;
+                rb.linearVelocity = riel.Dir * dirRiel * velocidad * .5f + Vector3.up;
+                riel = null;
+                Equilibrio = 0;
+                Caer("Perdiste el equilibrio en la barra");
+                return;
+            }
+            float centrado = 1f - Mathf.Abs(Equilibrio);
+            comboPuntos += Mathf.RoundToInt(120 * dt * 10 * (1f + centrado)) / 10 + 1;
             comboTimer = 1.3f;
             Vector3 dir = riel.Dir * dirRiel;
             Vector3 p = riel.a + riel.Dir * Mathf.Clamp(sRiel, 0, riel.Largo);
             rb.MovePosition(p + Vector3.up * .02f);
             rb.linearVelocity = dir * velocidad;
             adelante = dir;
-            rb.MoveRotation(Quaternion.LookRotation(new Vector3(dir.x, 0, dir.z).normalized, Vector3.up));
+            rb.MoveRotation(Quaternion.LookRotation(new Vector3(dir.x, 0, dir.z).normalized, Vector3.up) * Quaternion.Euler(0, 0, -Equilibrio * 28f));
             bool fin = sRiel < 0 || sRiel > riel.Largo;
             if (fin || soltoSalto)
             {

@@ -47,6 +47,7 @@ namespace PedalExpress
                     a.manoDer = a.proc.brazoD; a.manoIzq = a.proc.brazoI; a.espalda = a.proc.raiz;
                 }
             }
+            Sombras.Agregar(go);
             return a;
         }
 

@@ -39,7 +39,7 @@ namespace PedalExpress
     {
         public static CiudadDatos datos;
         public static Transform raiz;
-        public static Material matCiudad, matBrillo, matBrilloNoche, matCielo;
+        public static Material matCiudad, matBrillo, matBrilloNoche, matCielo, matSombra;
         public static readonly List<Riel> rieles = new List<Riel>();
         public static readonly List<Brecha> brechas = new List<Brecha>();
         public static readonly List<Cruce> cruces = new List<Cruce>();

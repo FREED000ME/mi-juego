@@ -20,6 +20,7 @@ namespace PedalExpress
         MaterialPropertyBlock bloque;
         const float Alto = 26f, Ancho = 46f;
         bool avisado;
+        float horasJuego = 5f;
 
         void Start()
         {
@@ -79,7 +80,11 @@ namespace PedalExpress
                 Juego.Instancia.Notificar("Empieza a llover: el piso resbala, pero las entregas pagan +25 %", new Color(.55f, .75f, 1f));
             }
             Sonidos.Lluvia(Lluvia);
-            Shader.SetGlobalFloat("_Nubosidad", Lluvia);
+            // nubes que cambian a lo largo del día (sin lluvia también hay días nublados y despejados)
+            horasJuego += Time.deltaTime / 60f;
+            float nubes = Mathf.Clamp01(Mathf.PerlinNoise(horasJuego * .18f, 3.7f) * 1.25f - .35f) * .55f;
+            Shader.SetGlobalFloat("_Nubosidad", Mathf.Max(Lluvia, nubes));
+            Shader.SetGlobalFloat("_Mojado", Lluvia);
         }
 
         /// <summary>Para probar o para una misión: fuerza lluvia (1) o cielo seco (0).</summary>

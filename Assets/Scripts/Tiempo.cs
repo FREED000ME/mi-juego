@@ -21,6 +21,8 @@ namespace PedalExpress
         static readonly int idCenit = Shader.PropertyToID("_CieloCenit");
         static readonly int idHorizonte = Shader.PropertyToID("_CieloHorizonte");
         static readonly int idDirSol = Shader.PropertyToID("_DirSol");
+        static readonly int idLuzSombra = Shader.PropertyToID("_LuzSombra");
+        static readonly int idFuerzaSombra = Shader.PropertyToID("_FuerzaSombra");
 
         public string Reloj
         {
@@ -67,6 +69,7 @@ namespace PedalExpress
             Shader.SetGlobalColor(idCenit, cenit);
             Shader.SetGlobalColor(idHorizonte, horiz);
             Shader.SetGlobalVector(idDirSol, dirSol);
+            Shader.SetGlobalFloat("_GiroCielo", hora / 24f * Mathf.PI * 2f);
             Shader.SetGlobalColor(idAmbCielo, Color.Lerp(new Color(.5f, .55f, .62f), new Color(.1f, .12f, .22f), Noche));
             Shader.SetGlobalColor(idAmbSuelo, Color.Lerp(new Color(.36f, .34f, .3f), new Color(.06f, .06f, .1f), Noche));
 
@@ -79,6 +82,13 @@ namespace PedalExpress
                 sol.color = dia ? Color.Lerp(new Color(1f, .96f, .88f), new Color(1f, .65f, .4f), atard) : new Color(.55f, .62f, .85f);
                 sol.intensity = dia ? Mathf.Lerp(.25f, 1.05f, Mathf.Clamp01(elev * 2f)) : Mathf.Lerp(.05f, .22f, Noche);
             }
+            // sombras planas: siguen al sol (de día) o a la luna (de noche, más tenues)
+            bool deDia = Noche < .5f;
+            Vector3 luz = deDia ? dirSol : new Vector3(-dirSol.x, .6f, -dirSol.z).normalized;
+            float fuerza = deDia ? .42f * Mathf.Clamp01(elev * 4f) * (1f - Noche * 2f) : .14f * Noche;
+            fuerza *= 1f - .75f * Clima.Lluvia;
+            Shader.SetGlobalVector(idLuzSombra, luz);
+            Shader.SetGlobalFloat(idFuerzaSombra, Mathf.Max(0, fuerza));
             RenderSettings.fogColor = Color.Lerp(horiz, cenit, .25f);
             RenderSettings.fogDensity = Mathf.Lerp(.0035f, .0055f, Noche);
         }

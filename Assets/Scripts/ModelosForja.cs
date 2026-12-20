@@ -326,6 +326,8 @@ namespace PedalExpress
                             bloque.Clear();
                             bloque.SetVectorArray("_Tinte", loteT);
                             Graphics.DrawMeshInstanced(g.malla.mesh, 0, g.malla.material, lote, n, bloque, ShadowCastingMode.Off, false);
+                            if (Mundo.matSombra != null && Sombras.Activas)
+                                Graphics.DrawMeshInstanced(g.malla.mesh, 0, Mundo.matSombra, lote, n, null, ShadowCastingMode.Off, false);
                             dibujadas += n;
                             i += n;
                         }

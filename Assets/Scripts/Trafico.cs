@@ -341,6 +341,7 @@ namespace PedalExpress
                 var v = go.AddComponent<Vehiculo>();
                 v.tipo = tipo;
                 v.vis = Modelos.Vehiculo(tipo, color, go.transform);
+                Sombras.Agregar(go);
                 v.crucero = Random.Range(9.5f, 13.5f);
                 v.Iniciar(d, e, Random.value < .5f ? e.a : e.b, f);
                 Autos.Add(v);

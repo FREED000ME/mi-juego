@@ -19,7 +19,7 @@ Shader "PedalExpress/Cielo"
             #pragma target 3.0
             #include "UnityCG.cginc"
             float4 _CieloCenit, _CieloHorizonte, _DirSol;
-            float _Noche, _Nubosidad;
+            float _Noche, _Nubosidad, _GiroCielo;
             struct appdata { float4 vertex : POSITION; };
             struct v2f { float4 pos : SV_POSITION; float3 dir : TEXCOORD0; };
             v2f vert (appdata v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.dir = v.vertex.xyz; return o; }
@@ -108,31 +108,34 @@ Shader "PedalExpress/Cielo"
                 float noche = _Noche * saturate(d.y * 6.0 + 0.1);
                 if (noche > 0.001)
                 {
+                    // la bóveda gira con la hora del juego (las estrellas salen y se ponen)
+                    float sg = sin(_GiroCielo), cg = cos(_GiroCielo);
+                    float3 dg = float3(d.x * cg - d.z * sg, d.y, d.x * sg + d.z * cg);
                     // plano galáctico inclinado
                     float3 polo = normalize(float3(0.35, 0.55, 0.76));
-                    float lat = dot(d, polo);
+                    float lat = dot(dg, polo);
                     float bandaGal = exp(-lat * lat * 28.0);
-                    float3 p = d * 3.0;
+                    float3 p = dg * 3.0;
                     float nubeGal = fbm(p * 2.2);
                     float polvo = smoothstep(0.45, 0.75, fbm(p * 4.5 + 5.0));
                     float3 gal = lerp(float3(0.35, 0.33, 0.45), float3(0.9, 0.78, 0.65), nubeGal) * bandaGal * (0.35 + nubeGal * 0.9);
                     gal *= 1.0 - polvo * 0.75 * bandaGal;
                     // nebulosas: dos manchas de color sobre la banda
-                    float neb1 = smoothstep(0.42, 0.85, fbm(p * 1.6 + 20.0)) * exp(-pow(dot(d, normalize(float3(0.6, 0.45, -0.66))) - 1.0, 2.0) * 9.0);
-                    float neb2 = smoothstep(0.4, 0.85, fbm(p * 1.9 + 40.0)) * exp(-pow(dot(d, normalize(float3(-0.7, 0.5, 0.5))) - 1.0, 2.0) * 7.0);
+                    float neb1 = smoothstep(0.42, 0.85, fbm(p * 1.6 + 20.0)) * exp(-pow(dot(dg, normalize(float3(0.6, 0.45, -0.66))) - 1.0, 2.0) * 9.0);
+                    float neb2 = smoothstep(0.4, 0.85, fbm(p * 1.9 + 40.0)) * exp(-pow(dot(dg, normalize(float3(-0.7, 0.5, 0.5))) - 1.0, 2.0) * 7.0);
                     float3 nebulosas = float3(0.85, 0.2, 0.55) * neb1 * 0.9 + float3(0.15, 0.65, 0.85) * neb2 * 0.8 + float3(0.5, 0.25, 0.9) * neb1 * neb2;
                     float3 cn = gal * 0.55 + nebulosas * 0.55;
                     // estrellas: muchas tenues y pocas brillantes, más densas en la banda
-                    float e = Estrellas(d, 260.0, 0.94 - bandaGal * 0.05) * 0.7 + Estrellas(d, 90.0, 0.985) * 1.4;
-                    float temp = hash(floor(d * 90.0));
+                    float e = Estrellas(dg, 260.0, 0.94 - bandaGal * 0.05) * 0.7 + Estrellas(dg, 90.0, 0.985) * 1.4;
+                    float temp = hash(floor(dg * 90.0));
                     float3 colE = lerp(float3(0.7, 0.8, 1.0), float3(1.0, 0.85, 0.65), temp);
                     cn += colE * e;
                     // cometa: cabeza brillante y dos colas que apuntan lejos del sol
                     float3 cabeza = normalize(float3(-0.55, 0.42, 0.72));
                     float3 colaDir = normalize(cabeza - s * 0.0 + float3(0.35, 0.28, -0.1));
-                    float dc = length(d - cabeza);
+                    float dc = length(dg - cabeza);
                     cn += float3(0.85, 0.95, 1.0) * smoothstep(0.012, 0.0, dc) * 3.0;
-                    float3 rel = d - cabeza;
+                    float3 rel = dg - cabeza;
                     float largo = dot(rel, colaDir);
                     float anchoIon = length(rel - colaDir * largo);
                     float colaIon = smoothstep(0.012 + largo * 0.04, 0.0, anchoIon) * smoothstep(0.0, 0.02, largo) * exp(-largo * 4.5);

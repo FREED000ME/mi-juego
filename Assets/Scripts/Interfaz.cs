@@ -354,7 +354,13 @@ namespace PedalExpress
                 Texto(new Rect(W * .5f - 250, 12, 500, 34), linea1, sTextoC, Color.white);
                 if (linea2 != null) Texto(new Rect(W * .5f - 250, 44, 500, 34), linea2, sTextoC, new Color(1f, .85f, .4f));
             }
-            if (objetivo.HasValue && juego.ruta != null)
+            if (!juego.GpsActivo)
+            {
+                float y0 = linea2 != null ? 90 : 58;
+                Caja(new Rect(W * .5f - 200, y0, 400, 30), new Color(0, 0, 0, .35f));
+                Texto(new Rect(W * .5f - 195, y0 + 1, 390, 28), "GPS apagado · toca el minimapa y elige destino", sChico, new Color(1, 1, 1, .8f));
+            }
+            else if (objetivo.HasValue || juego.destinoGPS.HasValue)
             {
                 // GPS: siguiente indicación y distancia por calle
                 float y0 = linea2 != null ? 90 : 58;
@@ -391,6 +397,20 @@ namespace PedalExpress
 
             // velocidad
             Texto(new Rect(W * .5f - 80, H - 46, 160, 40), $"{Mathf.Abs(j.Velocidad) * 3.6f:0} km/h", sTextoC, new Color(1, 1, 1, .85f));
+            // barra de equilibrio del agarre en barras y bardas
+            if (j.EnAgarre)
+            {
+                var rb = new Rect(W * .5f - 230, H * .24f, 460, 34);
+                Caja(new Rect(rb.x - 4, rb.y - 4, rb.width + 8, rb.height + 8), new Color(0, 0, 0, .55f));
+                Caja(rb, new Color(.75f, .15f, .15f, .85f));
+                Caja(new Rect(rb.x + rb.width * .2f, rb.y, rb.width * .6f, rb.height), new Color(.95f, .75f, .15f, .9f));
+                Caja(new Rect(rb.x + rb.width * .38f, rb.y, rb.width * .24f, rb.height), new Color(.25f, .85f, .35f, .95f));
+                float x = rb.center.x + Mathf.Clamp(j.Equilibrio, -1f, 1f) * rb.width * .5f;
+                Caja(new Rect(x - 4, rb.y - 8, 8, rb.height + 16), Color.white);
+                Texto(new Rect(rb.x, rb.y - 40, rb.width, 34), "EQUILIBRIO · gira el teléfono al lado contrario", sTextoC, Color.white);
+            }
+            else if (j.ImpulsoVisual > 0)
+                Texto(new Rect(W * .5f - 160, H * .26f, 320, 50), "IMPULSO DE RAMPA", sGrande, new Color(.4f, .9f, 1f, Mathf.Clamp01(j.ImpulsoVisual)));
             if (!string.IsNullOrEmpty(juego.datos.credito)) Texto(new Rect(W * .5f - 250, H - 22, 500, 20), juego.datos.credito, sChico, new Color(1, 1, 1, .5f));
         }
 
@@ -412,21 +432,20 @@ namespace PedalExpress
                 GUI.DrawTexture(new Rect(r.center.x + s.x * r.width - tam * .5f, r.center.y + s.y * r.height - tam * .5f, tam, tam), tCirculo);
                 GUI.color = antes;
             }
+            void PuntoIcono(Vector3 p, string clave, float tam)
+            {
+                Vector2 u = MapaUV(p) - uv;
+                Vector2 s2 = new Vector2(u.x / vista, -u.y / vista);
+                if (Mathf.Abs(s2.x) > .5f || Mathf.Abs(s2.y) > .5f) { s2 = s2 / Mathf.Max(Mathf.Abs(s2.x), Mathf.Abs(s2.y)) * .46f; tam *= .8f; }
+                GUI.DrawTexture(new Rect(r.center.x + s2.x * r.width - tam * .5f, r.center.y + s2.y * r.height - tam * .5f, tam, tam), Iconos.De(clave));
+            }
             foreach (var l in juego.datos.lugares)
             {
-                if ((l.pos - j.transform.position).magnitude > 200f) continue;
-                Color c;
-                switch (l.tipo)
-                {
-                    case "agua": c = new Color(.3f, .6f, 1f); break;
-                    case "casa": c = new Color(1f, .9f, .3f); break;
-                    case "tienda_ropa": c = new Color(1f, .4f, .8f); break;
-                    case "tienda_bicis": c = new Color(.3f, 1f, .5f); break;
-                    case "tienda_accesorios": c = new Color(1f, .65f, .2f); break;
-                    case "mercado": c = new Color(.4f, .85f, 1f); break;
-                    default: continue;
-                }
-                Punto(l.pos, c, 9);
+                if ((l.pos - j.transform.position).magnitude > 150f) continue;
+                string ic = Iconos.DeLugar(l.tipo);
+                if (ic == null) continue;
+                bool importante = ic == "hospital" || ic == "policia" || ic == "bomberos" || ic == "casa";
+                PuntoIcono(l.pos, ic, importante ? 19 : (ic == "restaurante" || ic == "agua" ? 12 : 15));
             }
             // ruta del GPS
             var pts = juego.ruta != null ? juego.ruta.puntos : null;
@@ -450,10 +469,12 @@ namespace PedalExpress
                 GUI.EndGroup();
             }
             var act = juego.actividades;
-            if (act.entrega != null) Punto(act.entrega.Objetivo, new Color(.3f, 1f, .4f), 15);
-            else { var om = act.OrigenMision(); if (om != null && !act.Ocupado) Punto(om.PuntoEntrega, new Color(1f, .85f, .2f), 14); }
-            if (act.activo != null && act.activo.tipo == TipoDesafio.Contrarreloj) Punto(act.activo.ruta[act.checkpoint], new Color(.4f, .7f, 1f), 14);
-            foreach (var a in Trafico.Autos) if (a != null && a.Persiguiendo) Punto(a.transform.position, new Color(1f, .2f, .2f), 11);
+            if (act.entrega != null) PuntoIcono(act.entrega.Objetivo, act.entrega.recogido ? "entrega" : "recoger", 22);
+            else { var om = act.OrigenMision(); if (om != null && !act.Ocupado) PuntoIcono(om.PuntoEntrega, "mision", 22); }
+            if (act.activo != null && act.activo.tipo == TipoDesafio.Contrarreloj) PuntoIcono(act.activo.ruta[act.checkpoint], "checkpoint", 18);
+            foreach (var de in act.desafios) if (de.conMarcador && (de.inicio - j.transform.position).magnitude < 150f) PuntoIcono(de.inicio, "desafio", 16);
+            if (juego.destinoGPS.HasValue) PuntoIcono(juego.destinoGPS.Value, "destino", 20);
+            foreach (var a in Trafico.Autos) if (a != null && a.Persiguiendo) PuntoIcono(a.transform.position, "peligro", 14);
             // jugador
             Vector3 f = j.AdelantePlano;
             float ang = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
@@ -564,39 +585,89 @@ namespace PedalExpress
         void MapaGrande()
         {
             float lado = H - 60;
-            var r = new Rect(W * .5f - lado * .5f, 30, lado, lado);
-            Caja(new Rect(0, 0, W, H), new Color(0, 0, 0, .7f));
+            var r = new Rect(W * .5f - lado * .5f - 120, 30, lado, lado);
+            if (r.x < 10) r.x = 10;
+            Caja(new Rect(0, 0, W, H), new Color(0, 0, 0, .75f));
             GUI.DrawTexture(r, tMapa);
-            void Icono(Vector3 p, Color c, string letra, float tam = 18)
-            {
-                Vector2 u = MapaUV(p);
-                var pr = new Rect(r.x + u.x * r.width - tam * .5f, r.y + (1 - u.y) * r.height - tam * .5f, tam, tam);
-                var antes = GUI.color; GUI.color = c; GUI.DrawTexture(pr, tCirculo); GUI.color = antes;
-                if (letra != null) Texto(new Rect(pr.x - 10, pr.y - 3, pr.width + 20, pr.height + 6), letra, sChico, Color.black);
-            }
+            // puntos que se pueden elegir como destino
+            var elegibles = new List<(Vector3 p, string clave, string nombre)>();
             foreach (var l in juego.datos.lugares)
             {
-                switch (l.tipo)
+                string ic = Iconos.DeLugar(l.tipo);
+                if (ic == null) continue;
+                elegibles.Add((l.pos, ic, string.IsNullOrEmpty(l.nombre) ? Iconos.Nombre(l.tipo) : l.nombre));
+            }
+            var act = juego.actividades;
+            foreach (var de in act.desafios) if (de.conMarcador) elegibles.Add((de.inicio, "desafio", "Desafío: " + de.nombre));
+            if (act.entrega != null) elegibles.Add((act.entrega.Objetivo, act.entrega.recogido ? "entrega" : "recoger", act.entrega.recogido ? "Entregar pedido" : "Recoger pedido"));
+            else { var om = act.OrigenMision(); if (om != null) elegibles.Add((om.PuntoEntrega, "mision", "Misión: " + act.SiguienteMision.nombre)); }
+
+            Rect Pos(Vector3 p, float tam)
+            {
+                Vector2 u = MapaUV(p);
+                return new Rect(r.x + u.x * r.width - tam * .5f, r.y + (1 - u.y) * r.height - tam * .5f, tam, tam);
+            }
+            foreach (var e in elegibles)
+            {
+                bool grande = e.clave == "hospital" || e.clave == "policia" || e.clave == "bomberos" || e.clave == "casa" || e.clave == "mision" || e.clave == "entrega" || e.clave == "recoger";
+                float tam = grande ? 30 : (e.clave == "restaurante" || e.clave == "agua" ? 16 : 22);
+                GUI.DrawTexture(Pos(e.p, tam), Iconos.De(e.clave));
+            }
+            if (juego.destinoGPS.HasValue) GUI.DrawTexture(Pos(juego.destinoGPS.Value, 34), Iconos.De("destino"));
+            // ruta actual
+            var pts = juego.ruta != null ? juego.ruta.puntos : null;
+            if (pts != null) foreach (var q in pts) { var antes = GUI.color; GUI.color = new Color(.2f, .85f, 1f); GUI.DrawTexture(Pos(q, 5), tCirculo); GUI.color = antes; }
+            // jugador
+            var pj = Pos(juego.jugador.transform.position, 26);
+            Vector3 f = juego.jugador.AdelantePlano;
+            var mg = GUI.matrix;
+            GUIUtility.RotateAroundPivot(Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg, pj.center * esc);
+            GUI.DrawTexture(pj, tFlecha);
+            GUI.matrix = mg;
+
+            // tocar el mapa: elige el punto más cercano como destino del GPS
+            var ev = Event.current;
+            if (ev.type == EventType.MouseUp && r.Contains(ev.mousePosition))
+            {
+                float mejor = 34f; int k = -1;
+                for (int n = 0; n < elegibles.Count; n++)
                 {
-                    case "agua": Icono(l.pos, new Color(.3f, .6f, 1f), null, 8); break;
-                    case "casa": Icono(l.pos, new Color(1f, .9f, .3f), " C", 22); break;
-                    case "tienda_ropa": Icono(l.pos, new Color(1f, .4f, .8f), " R", 22); break;
-                    case "tienda_bicis": Icono(l.pos, new Color(.3f, 1f, .5f), " B", 22); break;
-                    case "tienda_accesorios": Icono(l.pos, new Color(1f, .65f, .2f), " A", 22); break;
-                    case "mercado": Icono(l.pos, new Color(.4f, .85f, 1f), " M", 22); break;
-                    case "restaurante": Icono(l.pos, new Color(1f, .3f, .3f), null, 9); break;
+                    float d = (Pos(elegibles[n].p, 1).center - ev.mousePosition).magnitude;
+                    if (d < mejor) { mejor = d; k = n; }
+                }
+                if (k >= 0)
+                {
+                    if (elegibles[k].clave == "mision" || elegibles[k].clave == "entrega" || elegibles[k].clave == "recoger") juego.GpsALaMision();
+                    else juego.ElegirDestino(elegibles[k].p, elegibles[k].nombre);
+                    juego.Notificar("GPS: " + elegibles[k].nombre, new Color(.4f, .9f, 1f));
+                    ev.Use();
                 }
             }
-            foreach (var de in juego.actividades.desafios) if (de.conMarcador) Icono(de.inicio, new Color(.85f, .35f, 1f), " D", 20);
-            var act = juego.actividades;
-            if (act.entrega != null) Icono(act.entrega.Objetivo, new Color(.3f, 1f, .4f), null, 24);
-            else { var om = act.OrigenMision(); if (om != null) Icono(om.PuntoEntrega, new Color(1f, .85f, .2f), " !", 26); }
-            Icono(juego.jugador.transform.position, Color.white, null, 16);
-            float lx = r.xMax + 20;
-            string ley = "C  Tu casa (ropa, bicis, dormir)\nR  Tienda de ropa\nB  Tienda de bicis\nA  Accesorios (agua, faro)\nM  Mercado (bebidas)\nD  Desafío\n!   Siguiente misión\nAzul: estaciones de agua\nRojo: restaurantes";
-            if (lx + 200 < W) Texto(new Rect(lx, 60, W - lx - 10, 400), ley, sChico, Color.white);
-            Texto(new Rect(10, 10, 400, 40), juego.datos.nombreCiudad, sGrande, Color.white);
-            if (GUI.Button(new Rect(W - 140, 20, 120, 50), "Cerrar", sBoton)) Cerrar();
+
+            // panel lateral: destino y leyenda
+            float lx = r.xMax + 16, ancho = W - lx - 12;
+            if (ancho > 180)
+            {
+                float y = 30;
+                Texto(new Rect(lx, y, ancho, 30), "GPS", sGrande, Color.white); y += 40;
+                string actual = juego.gpsMision ? "Siguiendo la misión" : (juego.destinoGPS.HasValue ? "Hacia: " + juego.destinoNombre : "Apagado. Toca un icono del mapa.");
+                Texto(new Rect(lx, y, ancho, 50), actual, sChico, new Color(.6f, .95f, 1f)); y += 50;
+                if (GUI.Button(new Rect(lx, y, Mathf.Min(260, ancho), 46), "Ir a la misión", sBotonChico)) { juego.GpsALaMision(); }
+                y += 52;
+                if (GUI.Button(new Rect(lx, y, Mathf.Min(260, ancho), 46), "Apagar GPS", sBotonChico)) { juego.QuitarGps(); }
+                y += 60;
+                string[] ley = { "hospital", "policia", "bomberos", "farmacia", "casa", "escuela", "tienda_ropa", "tienda_bicis", "tienda_accesorios", "mercado", "restaurante", "agua", "skatepark", "mision", "recoger", "entrega", "desafio" };
+                foreach (var c in ley)
+                {
+                    if (y > H - 80) break;
+                    GUI.DrawTexture(new Rect(lx, y, 24, 24), Iconos.De(c));
+                    string nom = c == "mision" ? "Misión" : c == "recoger" ? "Recoger pedido" : c == "entrega" ? "Entregar pedido" : c == "desafio" ? "Desafío" : Iconos.Nombre(c);
+                    Texto(new Rect(lx + 30, y - 2, ancho - 30, 28), nom, sChico, Color.white);
+                    y += 27;
+                }
+            }
+            Texto(new Rect(10, H - 40, 500, 36), juego.datos.nombreCiudad, sTexto, Color.white);
+            if (GUI.Button(new Rect(W - 140, H - 66, 120, 50), "Cerrar", sBoton)) Cerrar();
         }
 
         void Telefono()

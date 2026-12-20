@@ -24,6 +24,14 @@ namespace PedalExpress
         public Ruta ruta;
         public Animales animales;
         public Clima clima;
+        // destino del GPS elegido por el jugador
+        public Vector3? destinoGPS;
+        public string destinoNombre = "";
+        public bool gpsMision;
+        public bool GpsActivo => gpsMision || destinoGPS.HasValue;
+        public void ElegirDestino(Vector3 p, string nombre) { destinoGPS = p; destinoNombre = nombre; gpsMision = false; }
+        public void GpsALaMision() { gpsMision = true; destinoGPS = null; destinoNombre = "Misión"; }
+        public void QuitarGps() { gpsMision = false; destinoGPS = null; }
         public float salud = 100f, energia = 100f;
         float timerAvisoSalud;
         bool desmayado;
@@ -68,6 +76,9 @@ namespace PedalExpress
             Mundo.matBrilloNoche.SetFloat("_SoloNoche", 1f);
             Mundo.matCielo = rec != null && rec.cielo != null ? rec.cielo : new Material(Shader.Find("PedalExpress/Cielo"));
             RenderSettings.skybox = Mundo.matCielo;
+            Mundo.matSombra = rec != null && rec.sombra != null ? rec.sombra : null;
+            if (Mundo.matSombra == null) { var sh = Shader.Find("PedalExpress/Sombra"); if (sh != null) Mundo.matSombra = new Material(sh); }
+            if (Mundo.matSombra != null) Mundo.matSombra.enableInstancing = true;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
@@ -366,7 +377,24 @@ namespace PedalExpress
             if (Progreso.D.distancia > 50000f) DesbloquearLogro("km_50");
             if (Progreso.D.dinero >= 5000) DesbloquearLogro("rico");
 
-            ruta.Fijar(actividades.ObjetivoGPS());
+            // GPS: no indica nada hasta que eliges destino en el mapa (un lugar o "la misión")
+            Vector3? destino = null;
+            if (gpsMision)
+            {
+                destino = actividades.ObjetivoGPS();
+                if (!destino.HasValue) gpsMision = false;
+            }
+            else if (destinoGPS.HasValue)
+            {
+                destino = destinoGPS;
+                if ((jugador.transform.position - destinoGPS.Value).magnitude < 14f)
+                {
+                    Notificar("Llegaste: " + destinoNombre, new Color(.4f, .9f, 1f));
+                    destinoGPS = null;
+                    destino = null;
+                }
+            }
+            ruta.Fijar(destino);
             timerGuardar -= dt;
             if (timerGuardar <= 0) { timerGuardar = 20f; Progreso.D.hora = tiempo.hora; Progreso.D.salud = salud; Progreso.D.energia = energia; Progreso.Guardar(); }
         }

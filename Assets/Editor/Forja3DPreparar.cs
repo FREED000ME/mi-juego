@@ -151,6 +151,8 @@ public static class Forja3DPreparar
         var go = new GameObject("Juego");
         var rec = go.AddComponent<Recursos>();
         rec.ciudad = ciudad; rec.brillo = brillo; rec.brilloNoche = brilloNoche; rec.cielo = cielo; rec.sol = sol; rec.modelo = matModelo;
+        var matSombra = Mat("Sombra", "PedalExpress/Sombra"); matSombra.enableInstancing = true; EditorUtility.SetDirty(matSombra);
+        rec.sombra = matSombra;
         RenderSettings.skybox = cielo;
         RenderSettings.fog = true; // para que la compilación conserve las variantes de niebla
         RenderSettings.fogMode = FogMode.ExponentialSquared;
