@@ -76,7 +76,7 @@ public static class Prueba
             j = Object.FindFirstObjectByType<Juego>(); j.cam.targetTexture = rt; j.cam.aspect = W / (float)H; Random.InitState(7);
             var ca = System.Diagnostics.Stopwatch.StartNew(); j.Arrancar(); Di("COSTO arranque: " + ca.ElapsedMilliseconds + " ms"); j.ui.canvas.renderMode = RenderMode.ScreenSpaceCamera; j.ui.canvas.worldCamera = j.cam; j.ui.canvas.planeDistance = .1f;
             for (int i = 0; i < 90; i++) j.Tick(1 / 60f); Foto("portada"); j.Ir(Estado.Listo); j.Tick(1 / 60f); Foto("listo"); j.Ir(Estado.Portada); j.Ir(Estado.Ajustes); j.Tick(.02f); Foto("ajustes"); j.Ir(Estado.Portada); Taller();
-            for (int v = 0; v < 6; v++) Mision(v % 3, v / 3);
+            Mision(0, 1); Mision(0, 0);
             Galas(); j.Ir(Estado.Portada); j.Despegar(); j.entrada.piloto = (e, dt) => { e.eje = new Vector2(Mathf.Sin(j.tiempo * .5f) * .4f, 0); e.gas = .6f; };
             for (int a = 0; a < Armas.D.Length; a++) { for (int i = 0; i < 60 * 5; i++) j.Tick(1 / 60f); j.nave.casco = 100; if (a < 2) { if (a == 1) j.armas.Cambiar(); } else j.armas.Recoger(a); for (int i = 0; i < 34; i++) j.Tick(1 / 60f); Foto("mira_" + (a + 1)); }
             // el mismo camino que usa el teléfono: mundo a resolución reducida → cámara final → pantalla
@@ -94,7 +94,17 @@ public static class Prueba
     }
     static void Foto(string n)
     {
-        var cr = System.Diagnostics.Stopwatch.StartNew(); Canvas.ForceUpdateCanvases(); j.cam.Render(); Guardar(n); if (cr.ElapsedMilliseconds > 3000) Di("foto lenta " + n + ": " + cr.ElapsedMilliseconds + " ms");
+        var cr = System.Diagnostics.Stopwatch.StartNew(); Canvas.ForceUpdateCanvases(); j.cam.Render(); Guardar(n); if (cr.ElapsedMilliseconds > 3000) { Di("foto lenta " + n + ": " + cr.ElapsedMilliseconds + " ms · horneados " + Boveda.Horneados); Experimento(); }
+    }
+    static float Una() { var c = System.Diagnostics.Stopwatch.StartNew(); j.cam.Render(); var t = new Texture2D(1, 1); RenderTexture.active = rt; t.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); RenderTexture.active = null; Object.DestroyImmediate(t); return c.ElapsedMilliseconds; }
+    static int exp;
+    static void Experimento()
+    {
+        if (exp++ > 3) return; var est = Boveda.Estrellas_; var domo = Boveda.Domo_; var agua = j.mapa.go.transform.Find("agua"); string r = "  otra vez " + Una();
+        System.Action<string, GameObject> prueba = (n, g) => { if (g == null) return; bool a = g.activeSelf; g.SetActive(false); r += " · sin " + n + " " + Una(); g.SetActive(a); };
+        prueba("estrellas", est); prueba("cielo", domo); prueba("agua", agua != null ? agua.gameObject : null); prueba("interfaz", j.ui.canvas.gameObject); prueba("cabina", j.transform.Find("Cabina").gameObject); prueba("mapa", j.mapa.go);
+        foreach (var e in j.enemigos.todos) if (e.vivo && e.tipo == Tipo.Manta) { prueba("mantas", e.m.go); break; }
+        Di(r);
     }
     static void Guardar(string n)
     {

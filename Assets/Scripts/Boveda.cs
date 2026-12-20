@@ -6,6 +6,7 @@ namespace Chatarra
     /// <summary>Cielo pintado una sola vez por ambiente en una panorámica, más una malla de estrellas. Antes se calculaba entero en cada cuadro.</summary>
     public static class Boveda
     {
+        public static int Horneados; public static GameObject Domo_ { get { return tr.gameObject; } } public static GameObject Estrellas_ { get { return estrellas; } }
         const int W = 1536, H = 768; static readonly Dictionary<Ambiente, RenderTexture> cielos = new Dictionary<Ambiente, RenderTexture>(); static Transform tr; static GameObject estrellas; static Camera cam;
 
         public static void Iniciar(Transform padre, Camera c)
@@ -17,7 +18,7 @@ namespace Chatarra
         {
             RenderTexture t; if (cielos.TryGetValue(a, out t) && t != null && t.IsCreated()) return t; // Android puede tirarla al salir de la app: se repinta
             if (t == null) { t = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32) { wrapModeU = TextureWrapMode.Repeat, wrapModeV = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, useMipMap = false }; cielos[a] = t; }
-            t.Create(); Ambiente.Valores(a, a, 0); var antes = RenderTexture.active; Graphics.Blit(null, t, Recursos.I.horno); RenderTexture.active = antes; return t;
+            t.Create(); Horneados++; Ambiente.Valores(a, a, 0); var antes = RenderTexture.active; Graphics.Blit(null, t, Recursos.I.horno); RenderTexture.active = antes; return t;
         }
         /// <summary>Pinta por adelantado los cielos de una misión para que no haya tirones en vuelo.</summary>
         public static void Preparar(params Ambiente[] l) { foreach (var a in l) Cielo(a); }
