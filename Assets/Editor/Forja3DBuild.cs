@@ -95,6 +95,11 @@ public static class Forja3DBuild
                 PlayerSettings.Android.keyaliasName = Arg("-keyaliasName", "");
                 PlayerSettings.Android.keyaliasPass = Arg("-keyaliasPass", "");
             }
+            else if (File.Exists("pruebas.keystore"))
+            {
+                PlayerSettings.Android.useCustomKeystore = true; PlayerSettings.Android.keystoreName = Path.GetFullPath("pruebas.keystore"); PlayerSettings.Android.keystorePass = "chatarra-pruebas";
+                PlayerSettings.Android.keyaliasName = "pruebas"; PlayerSettings.Android.keyaliasPass = "chatarra-pruebas"; Debug.Log("[Forja3D] APK firmado con la llave de pruebas estable.");
+            }
             else PlayerSettings.Android.useCustomKeystore = false;
 
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(salida)));

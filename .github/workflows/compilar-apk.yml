@@ -62,6 +62,18 @@ jobs:
             '{nombre:$n, version:$v, codigo:$c}' > ProjectSettings/Forja3DApp.json
           cat ProjectSettings/Forja3DApp.json
 
+      # Llave de pruebas estable: permite instalar una versión nueva encima de la anterior sin perder el progreso.
+      # Vive solo en la caché de Actions (no en el repositorio) y no sirve para publicar en Google Play.
+      - name: Recuperar la llave de pruebas
+        id: llave
+        uses: actions/cache@v4
+        with:
+          path: pruebas.keystore
+          key: llave-pruebas-chatarra-celeste-v1
+      - name: Crear la llave de pruebas si falta
+        if: steps.llave.outputs.cache-hit != 'true'
+        run: keytool -genkeypair -keystore pruebas.keystore -storetype PKCS12 -storepass chatarra-pruebas -keypass chatarra-pruebas -alias pruebas -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Chatarra Celeste (pruebas)"
+
       - name: Keystore para firmar (solo AAB)
         if: inputs.formato == 'aab'
         env:
