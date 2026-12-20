@@ -44,7 +44,10 @@ namespace Chatarra
 
         public static void Poner(Ambiente a, Ambiente b = null, float k = 0)
         {
-            if (b == null) { b = a; k = 0; }
+            if (b == null) { b = a; k = 0; } Boveda.Mezclar(a, b, k); Valores(a, b, k);
+        }
+        public static void Valores(Ambiente a, Ambiente b, float k)
+        {
             Shader.SetGlobalVector("_SolDir", Vector3.Slerp(a.luzDir, b.luzDir, k).normalized); Shader.SetGlobalVector("_DiscoDir", Vector3.Slerp(a.discoDir, b.discoDir, k).normalized);
             Co("_SolColor", a.luz, b.luz, k); Co("_AmbCielo", a.ambCielo, b.ambCielo, k); Co("_AmbSuelo", a.ambSuelo, b.ambSuelo, k); Co("_NieblaColor", a.niebla, b.niebla, k); Co("_NieblaSol", a.nieblaSol, b.nieblaSol, k); Co("_CieloAlto", a.alto, b.alto, k);
             Co("_NubeClara", a.nubeClara, b.nubeClara, k); Co("_NubeOscura", a.nubeOscura, b.nubeOscura, k); Co("_DiscoColor", a.disco, b.disco, k); Co("_MarHondo", a.marHondo, b.marHondo, k); Co("_MarClaro", a.marClaro, b.marClaro, k);

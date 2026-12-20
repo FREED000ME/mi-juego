@@ -8,11 +8,11 @@ namespace Chatarra
 
     public class Opciones
     {
-        public ModoVuelo modo; public float sensibilidad = .5f, ritmo = 1; public bool invertir, suave, autofuego, vibrar = true, casco = true;
+        public ModoVuelo modo; public float sensibilidad = .5f, ritmo = 1; public int calidad; public bool invertir, suave, autofuego, vibrar = true, casco = true;
         public void Leer()
         {
             modo = (ModoVuelo)PlayerPrefs.GetInt("modo", 0); sensibilidad = PlayerPrefs.GetFloat("sens", .5f); ritmo = PlayerPrefs.GetFloat("ritmo", 1); invertir = PlayerPrefs.GetInt("inv", 0) == 1;
-            suave = PlayerPrefs.GetInt("suave", 0) == 1; autofuego = PlayerPrefs.GetInt("auto", 0) == 1; vibrar = PlayerPrefs.GetInt("vibra", 1) == 1; casco = PlayerPrefs.GetInt("casco", 1) == 1;
+            suave = PlayerPrefs.GetInt("suave", 0) == 1; autofuego = PlayerPrefs.GetInt("auto", 0) == 1; vibrar = PlayerPrefs.GetInt("vibra", 1) == 1; casco = PlayerPrefs.GetInt("casco", 1) == 1; calidad = Mathf.Clamp(PlayerPrefs.GetInt("calidad", 0), 0, 3);
         }
         public void Cambiar(string k)
         {
@@ -26,6 +26,7 @@ namespace Chatarra
                 case "vibra": vibrar = !vibrar; break;
                 case "vel": ritmo = ritmo > .99f ? .7f : ritmo > .8f ? 1 : .85f; break;
                 case "casco": casco = !casco; break;
+                case "calidad": calidad = (calidad + 1) % 4; PlayerPrefs.SetInt("calidad", calidad); if (Juego.I.calidad != null) Juego.I.calidad.Cambio(); break;
             }
             PlayerPrefs.SetInt("modo", (int)modo); PlayerPrefs.SetFloat("sens", sensibilidad); PlayerPrefs.SetFloat("ritmo", ritmo); PlayerPrefs.SetInt("inv", invertir ? 1 : 0); PlayerPrefs.SetInt("suave", suave ? 1 : 0);
             PlayerPrefs.SetInt("auto", autofuego ? 1 : 0); PlayerPrefs.SetInt("vibra", vibrar ? 1 : 0); PlayerPrefs.SetInt("casco", casco ? 1 : 0); PlayerPrefs.Save();
@@ -37,7 +38,7 @@ namespace Chatarra
     {
         public static Juego I;
         public Camera cam; public Estado estado; public float reloj, tiempo; public readonly Opciones op = new Opciones();
-        public Nave nave; public Entrada entrada; public Cabina cabina; public Armas armas; public Enemigos enemigos; public Jefe jefe; public Capsulas capsulas; public Escenario mapa; public Interfaz ui;
+        public Nave nave; public Entrada entrada; public Cabina cabina; public Armas armas; public Enemigos enemigos; public Jefe jefe; public Capsulas capsulas; public Escenario mapa; public Interfaz ui; public Calidad calidad;
         public int mision, xpVuelo; Escenario[] mapas; Jefe[] jefes; bool enVuelo; float vueltaTaller, gira;
         public int tuercas, formaciones, respetadas, banco, nivel = 1, xp; public bool gano;
         readonly List<Blanco> blancos = new List<Blanco>(); Avioneta porFuera; bool listo;
@@ -51,13 +52,20 @@ namespace Chatarra
         }
 
         void Start() { Application.targetFrameRate = 60; Screen.sleepTimeout = SleepTimeout.NeverSleep; Arrancar(); }
-        void Update() { Tick(Mathf.Min(Time.deltaTime, .05f)); }
+        void Update()
+        {   // si un cuadro tarda, el tiempo se reparte en pasos: el juego nunca entra en cámara lenta
+            float dt = Mathf.Min(Time.deltaTime, .13f); int pasos = Mathf.Clamp(Mathf.CeilToInt(dt / .034f), 1, 4);
+            for (int i = 0; i < pasos; i++) { primero = i == 0; ultimo = i == pasos - 1; Tick(dt / pasos); } primero = ultimo = true;
+            if (calidad != null) calidad.Tick(Time.unscaledDeltaTime, estado == Estado.Volando);
+        }
+        bool primero = true, ultimo = true;
         void OnApplicationPause(bool p) { if (p && listo && estado == Estado.Volando) Ir(Estado.Pausa); }
 
         public void Arrancar()
         {
             I = this; op.Leer(); banco = PlayerPrefs.GetInt("banco", 0); nivel = PlayerPrefs.GetInt("nivel", 1); xp = PlayerPrefs.GetInt("xp", 0); Garaje.Leer(nivel, xp);
-            if (cam == null) cam = Camera.main; cam.nearClipPlane = .06f; cam.farClipPlane = 760; RenderSettings.skybox = Recursos.I.cielo; Ambiente.Poner(Ambiente.Tarde);
+            if (cam == null) cam = Camera.main; cam.nearClipPlane = .06f; cam.farClipPlane = 560; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black; RenderSettings.skybox = null; QualitySettings.antiAliasing = 0; QualitySettings.vSyncCount = 0;
+            Boveda.Iniciar(transform, cam); Ambiente.Poner(Ambiente.Tarde); if (Pantalla.fijoW == 0) calidad = new Calidad(transform, cam);
             Efectos.Iniciar(transform, cam); Sonidos.Iniciar(gameObject);
             entrada = new Entrada(); entrada.ActivarSensor(); nave = new Nave(); armas = new Armas(); cabina = new Cabina(transform); mapas = new Escenario[] { new Escenario(transform), new EscenarioMar(transform) }; mapa = mapas[0]; enemigos = new Enemigos(transform); jefes = new Jefe[] { new Cosechadora(transform), new Acorazado(transform) }; jefe = jefes[0]; capsulas = new Capsulas(transform);
             ui = new Interfaz(transform, cam); porFuera = new Avioneta(transform); Guion(); listo = true; Escena(0); Limpio(); nave.velocidad = 0; Ir(Estado.Portada);
@@ -65,7 +73,7 @@ namespace Chatarra
         /// <summary>Prepara un mundo: mapa, jefe, guion y la nave que le toca.</summary>
         void Escena(int m)
         {
-            for (int i = 0; i < mapas.Length; i++) mapas[i].go.SetActive(i == m); foreach (var x in jefes) x.Reiniciar(); mapa = mapas[m]; jefe = jefes[m]; Guion(); Sonidos.Tema(m == 1);
+            for (int i = 0; i < mapas.Length; i++) mapas[i].go.SetActive(i == m); foreach (var x in jefes) x.Reiniciar(); mapa = mapas[m]; jefe = jefes[m]; Guion(); Sonidos.Tema(m == 1); if (m == 1) Boveda.Preparar(Ambiente.MarNoche, Ambiente.MarMadrugada, Ambiente.MarAlba, Ambiente.Bodega);
         }
         public void Vestir(int tema, int traje) { porFuera.Vestir(mision, tema, traje); cabina.Vestir(mision, tema, traje); }
 
@@ -130,14 +138,14 @@ namespace Chatarra
             if (estado == Estado.Volando) Volar(dt * op.ritmo * (nave.respiro > 0 ? .55f : 1));
             else if (porFuera.go.activeSelf) Portada(dt);
             else Efectos.Tick(estado == Estado.Fin ? dt : 0, 0);
-            Efectos.Subir(); ui.Tick(this, dt); Sonidos.Tick(entrada.gas, nave.velocidad, estado == Estado.Volando, nave.ahogo > 0);
+            Boveda.Seguir(); if (ultimo) Efectos.Subir(); ui.Tick(this, dt); Sonidos.Tick(entrada.gas, nave.velocidad, estado == Estado.Volando, nave.ahogo > 0);
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (Input.GetKeyDown(KeyCode.Escape)) { if (estado == Estado.Volando) Ir(Estado.Pausa); else if (estado == Estado.Portada) Application.Quit(); else if (estado == Estado.Mapa || estado == Estado.Taller || estado == Estado.Listo) Ir(Estado.Portada); else if (estado == Estado.Pausa) Ir(Estado.Volando); }
 #endif
         }
         void Volar(float dt)
         {
-            tiempo += dt; Cielos(); entrada.Tick(dt); if (entrada.pausa) { Ir(Estado.Pausa); return; }
+            tiempo += dt; if (primero) { Cielos(); entrada.Tick(dt); } else entrada.SoloMantener(); if (entrada.pausa) { Ir(Estado.Pausa); return; }
             while (sigEv < guion.Count && tiempo >= guion[sigEv].t) guion[sigEv++].f();
             nave.Tick(entrada, dt); mapa.Tick(nave, dt); cabina.Tick(nave, armas, cam, dt, reloj);
             enemigos.Tick(nave, dt, reloj); jefe.Tick(nave, dt);

@@ -89,6 +89,8 @@ namespace Chatarra
             return Mathf.Sign(grados) * Mathf.Pow(a, 1.4f);
         }
 
+        /// <summary>Paso intermedio de un cuadro lento: lo sostenido sigue, los toques no se repiten.</summary>
+        public void SoloMantener() { turbo = pulso = cambiarArma = pausa = false; maniobra = Maniobra.Ninguna; frote = 0; }
         // ---------------------------------------------------------------- cada cuadro
         public void Tick(float dt)
         {

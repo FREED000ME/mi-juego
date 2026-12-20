@@ -22,7 +22,7 @@ public static class Forja3DPreparar
         PlayerSettings.companyName = "Forja3D"; PlayerSettings.productName = "Chatarra Celeste"; PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.OpenGLES3 });
         PlayerSettings.colorSpace = ColorSpace.Gamma; PlayerSettings.SplashScreen.backgroundColor = new Color(.20f, .12f, .08f); PlayerSettings.Android.optimizedFramePacing = true;
-        QualitySettings.antiAliasing = 4; QualitySettings.shadows = ShadowQuality.Disable; QualitySettings.vSyncCount = 0;
+        QualitySettings.antiAliasing = 0; QualitySettings.shadows = ShadowQuality.Disable; QualitySettings.vSyncCount = 0;
         Icono(); CrearEscena(); AssetDatabase.SaveAssets();
         Prueba.Volar();
         EditorSceneManager.OpenScene(Escena, OpenSceneMode.Single);
@@ -52,10 +52,10 @@ public static class Forja3DPreparar
     static void CrearEscena()
     {
         foreach (var c in new[] { "Materiales", "Scenes" }) if (!AssetDatabase.IsValidFolder("Assets/" + c)) AssetDatabase.CreateFolder("Assets", c);
-        Material mundo = M("Mundo"), brillo = M("Brillo"), humo = M("Humo"), cielo = M("Cielo"), mar = M("Mar"); AssetDatabase.SaveAssets();
+        Material mundo = M("Mundo"), brillo = M("Brillo"), humo = M("Humo"), cielo = M("Cielo"), mar = M("Mar"), horno = M("CieloHorno"), estrellas = M("Estrellas"), copia = M("Copia"); AssetDatabase.SaveAssets();
         var e = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        var cg = new GameObject("Camara") { tag = "MainCamera" }; var cam = cg.AddComponent<Camera>(); cam.clearFlags = CameraClearFlags.Skybox; cg.AddComponent<AudioListener>();
-        var g = new GameObject("Juego"); var r = g.AddComponent<Recursos>(); r.mundo = mundo; r.brillo = brillo; r.humo = humo; r.cielo = cielo; r.mar = mar; g.AddComponent<Juego>().cam = cam; RenderSettings.skybox = cielo; RenderSettings.fog = false;
+        var cg = new GameObject("Camara") { tag = "MainCamera" }; var cam = cg.AddComponent<Camera>(); cam.clearFlags = CameraClearFlags.SolidColor; cg.AddComponent<AudioListener>();
+        var g = new GameObject("Juego"); var r = g.AddComponent<Recursos>(); r.mundo = mundo; r.brillo = brillo; r.humo = humo; r.cielo = cielo; r.mar = mar; r.horno = horno; r.estrellas = estrellas; r.copia = copia; g.AddComponent<Juego>().cam = cam; RenderSettings.skybox = null; RenderSettings.fog = false;
         EditorSceneManager.SaveScene(e, Escena); EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Escena, true) };
     }
 }
@@ -80,6 +80,9 @@ public static class Prueba
             Galas(); j.Ir(Estado.Portada); j.Despegar(); j.entrada.piloto = (e, dt) => { e.eje = new Vector2(Mathf.Sin(j.tiempo * .5f) * .4f, 0); e.gas = .6f; };
             for (int a = 0; a < Armas.D.Length; a++) { for (int i = 0; i < 60 * 5; i++) j.Tick(1 / 60f); j.nave.casco = 100; if (a < 2) { if (a == 1) j.armas.Cambiar(); } else j.armas.Recoger(a); for (int i = 0; i < 34; i++) j.Tick(1 / 60f); Foto("mira_" + (a + 1)); }
         }
+            // el mismo camino que usa el teléfono: mundo a resolución reducida → cámara final → pantalla
+            Pantalla.fijoU = 2; var cal = new Calidad(j.transform, j.cam); cal.Aplicar(); var chica = j.cam.targetTexture; Di("calidad: " + chica.width + "x" + chica.height); j.ui.canvas.enabled = false; Medir("mundo_a_" + chica.height + "p"); cal.Final.targetTexture = rt; cal.Final.aspect = W / (float)H; cal.Tick(.016f, false); cal.Final.Render(); Guardar("resolucion_telefono"); cal.Final.targetTexture = null;
+        }
         catch (System.Exception e) { Di("FALLO " + e); }
         finally { Application.logMessageReceived -= oye; log.Close(); Pantalla.fijoW = Pantalla.fijoH = 0; Pantalla.fijoU = 0; if (j != null) j.cam.targetTexture = null; }
     }
@@ -92,7 +95,11 @@ public static class Prueba
     }
     static void Foto(string n)
     {
-        Canvas.ForceUpdateCanvases(); j.cam.Render(); RenderTexture.active = rt; var t = new Texture2D(W, H, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, W, H), 0, 0); t.Apply(); RenderTexture.active = null;
+        Canvas.ForceUpdateCanvases(); j.cam.Render(); Guardar(n);
+    }
+    static void Guardar(string n)
+    {
+        RenderTexture.active = rt; var t = new Texture2D(W, H, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, W, H), 0, 0); t.Apply(); RenderTexture.active = null;
         File.WriteAllBytes("capturas/" + (foto++).ToString("00") + "_" + n + ".jpg", t.EncodeToJPG(82)); Object.DestroyImmediate(t);
     }
     /// <summary>v = 0 piloto hábil, 1 normal, 2 torpe (no esquiva).</summary>

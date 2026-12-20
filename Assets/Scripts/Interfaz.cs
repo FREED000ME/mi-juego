@@ -28,16 +28,18 @@ namespace Chatarra
             disco = Forma(64, p => p.magnitude < .94f ? 1 : 0, 0); anillo = Forma(128, p => Mathf.Abs(p.magnitude - .88f) < .07f ? 1 : 0, 0); barra = Forma(8, p => 1, 0);
             miras = new Sprite[Armas.D.Length]; for (int i = 0; i < miras.Length; i++) { int k = i; miras[i] = Forma(192, p => Mira(k, p) < 0 ? 1 : 0, .045f, p => Mira(k, p)); }
             var h = new GameObject("HUD", typeof(RectTransform)); h.transform.SetParent(raiz, false); Llenar(h.GetComponent<RectTransform>()); hud = h; var t = h.transform;
+            // lo que se mueve en cada cuadro vive en su propio lienzo: así no se rehacen los botones ni los textos
+            var hm = new GameObject("Movil", typeof(RectTransform)); hm.transform.SetParent(t, false); Llenar(hm.GetComponent<RectTransform>()); hm.AddComponent<Canvas>(); var mo = hm.transform;
 
             gotas = Img(t, Gotas(), new Color(1, 1, 1, 0)); Llenar(gotas.rectTransform);
             hollin = Img(t, Hollin(), new Color(1, 1, 1, 0)); Llenar(hollin.rectTransform); rojo = Img(t, Vineta(), new Color(1, .12f, .05f, 0)); Llenar(rojo.rectTransform);
             for (int i = 0; i < 6; i++) { var q = Img(t, Grieta(i), new Color(1, 1, 1, .85f)); q.gameObject.SetActive(false); grietas.Add(q); }
-            for (int i = 0; i < 6; i++) { var q = Img(t, anillo, Color.red); q.gameObject.SetActive(false); aros.Add(q); }
-            cargaImg = Img(t, anillo, new Color(1, .6f, .2f, 0)); miraAro = Img(t, anillo, new Color(1, 1, 1, 0)); mira = Img(t, miras[0], Color.white);
-            nombreArma = Txt(t, "", 17, TextAnchor.MiddleCenter, Crema, true); tiempoArma = Txt(t, "", 13, TextAnchor.MiddleCenter, Crema, true);
-            flecha = Img(t, Forma(64, p => p.x > -.5f && p.x < .6f && Mathf.Abs(p.y) < (.6f - p.x) * .75f ? 1 : 0, 0), new Color(1, .2f, .1f, 0));
+            for (int i = 0; i < 6; i++) { var q = Img(mo, anillo, Color.red); q.gameObject.SetActive(false); aros.Add(q); }
+            cargaImg = Img(mo, anillo, new Color(1, .6f, .2f, 0)); miraAro = Img(mo, anillo, new Color(1, 1, 1, 0)); mira = Img(mo, miras[0], Color.white);
+            nombreArma = Txt(mo, "", 17, TextAnchor.MiddleCenter, Crema, true); tiempoArma = Txt(mo, "", 13, TextAnchor.MiddleCenter, Crema, true);
+            flecha = Img(mo, Forma(64, p => p.x > -.5f && p.x < .6f && Mathf.Abs(p.y) < (.6f - p.x) * .75f ? 1 : 0, 0), new Color(1, .2f, .1f, 0));
 
-            gasBarra = Img(t, barra, new Color(.10f, .07f, .05f, .45f)); gasPerilla = Img(t, disco, Oxido);
+            gasBarra = Img(t, barra, new Color(.10f, .07f, .05f, .45f)); gasPerilla = Img(mo, disco, Oxido); hm.transform.SetAsLastSibling();
             bEscudo = Boton(t, "ESCUDO"); bEspecial = Boton(t, "TOS"); bFuego = Boton(t, "FUEGO"); bArma = Boton(t, ""); iconoArma = Img(bArma.transform, miras[0], Color.white); Boton(t, "II").name = "bPausa"; Boton(t, "+").name = "bCentrar";
             aviso = Txt(t, "", 20, TextAnchor.MiddleCenter, Crema, true); titulo = Txt(t, "", 34, TextAnchor.MiddleCenter, Crema, true); subtitulo = Txt(t, "", 15, TextAnchor.MiddleCenter, Crema, true);
             datos = Txt(t, "", 14, TextAnchor.UpperLeft, Crema, true); estadoCasco = Txt(t, "", 14, TextAnchor.UpperRight, Crema, true);
@@ -173,7 +175,7 @@ namespace Chatarra
         public void Aviso(string s) { aviso.text = s; avisoT = 1.9f; }
         public void Titulo(string a, string b) { titulo.text = a; subtitulo.text = b; tituloT = 4; }
         public void Radio(string quien, string s, bool urgente = false) { if (urgente) { cola.Clear(); Hablar(quien, s); } else if (radioT <= 0 && radioEspera <= 0 && cola.Count == 0) cola.Enqueue(new[] { quien, s }); }
-        void Hablar(string q, string s) { radioQuien.text = q; radioFull = s; letras = 0; radioT = 2.4f + s.Length * .055f; radioEspera = 12; radioCaja.SetActive(true); }
+        void Hablar(string q, string s) { radioQuien.text = q; radioFull = s; letras = 0; radioTexto.text = ""; radioT = 2.4f + s.Length * .055f; radioEspera = 12; radioCaja.SetActive(true); }
         public void MiraNueva(int arma) { mira.sprite = iconoArma.sprite = miras[arma]; colMira = Armas.D[arma].color; iconoArma.color = colMira; pop = 1; nombreT = 1.8f; nombreArma.text = Armas.D[arma].nombre; nombreArma.color = colMira; }
         public void Destello(Color c) { c.a = .38f; velo.color = c; veloT = .35f; }
         public void Grieta(Zona z, float d)
@@ -197,7 +199,7 @@ namespace Chatarra
         public void Tick(Juego j, float dt)
         {
             if (Mathf.Abs(ultimoAn - An) > 1) Acomodar();
-            veloT -= dt; if (veloT <= 0 && velo.color.a > 0) { var c = velo.color; c.a = Mathf.Max(0, c.a - dt * 2.2f); velo.color = c; }
+            veloT -= dt; if (veloT <= 0 && velo.color.a > 0) { var c = velo.color; c.a = Mathf.Max(0, c.a - dt * 2.2f); velo.color = c; } Ahorrar(velo);
             if (j.estado != Estado.Volando) return; var n = j.nave; var ar = j.armas;
 
             // ---- mira: sigue al blanco, se cierra al fijarlo y salta al cambiar de arma
@@ -209,7 +211,7 @@ namespace Chatarra
                 Pon(miraAro, s.x, s.y, t * 1.28f, t * 1.28f); miraAro.color = ar.objetivo != null ? new Color(1, 1, 1, .55f) : new Color(1, 1, 1, 0);
                 Pon(cargaImg, s.x, s.y, 190 - 110 * ar.carga, 190 - 110 * ar.carga); cargaImg.color = new Color(1, .75f - ar.carga * .4f, .25f, ar.carga);
                 nombreT -= dt; nombreArma.rectTransform.anchoredPosition = new Vector2(s.x, s.y - t * .5f - 18); var cn = colMira; cn.a = Mathf.Clamp01(nombreT * 2); nombreArma.color = cn;
-                tiempoArma.rectTransform.anchoredPosition = new Vector2(s.x + t * .5f + 22, s.y); tiempoArma.text = ar.temporal >= 0 && ar.actual == ar.temporal ? Mathf.CeilToInt(ar.temporalT) + " s" : "";
+                tiempoArma.rectTransform.anchoredPosition = new Vector2(s.x + t * .5f + 22, s.y); int seg = ar.temporal >= 0 && ar.actual == ar.temporal ? Mathf.CeilToInt(ar.temporalT) : -1; if (seg != claveTiempo) { claveTiempo = seg; tiempoArma.text = seg < 0 ? "" : seg + " s"; }
             }
             for (int i = arosUsados; i < aros.Count; i++) if (aros[i].gameObject.activeSelf) aros[i].gameObject.SetActive(false); arosUsados = 0;
 
@@ -222,10 +224,10 @@ namespace Chatarra
             radioEspera -= dt;
             if (radioT > 0)
             {
-                radioT -= dt; int q = Mathf.Min(radioFull.Length, letras + 1 + (int)(dt * 45)); if (letras < radioFull.Length && q / 4 != letras / 4) Sonidos.Toca("voz", .35f, radioQuien.text == "CAFETERA" ? 1.5f : radioQuien.text == "REMEDIOS" ? .95f : .7f); letras = q; radioTexto.text = radioFull.Substring(0, letras); if (radioT <= 0) radioCaja.SetActive(false);
+                radioT -= dt; int q = Mathf.Min(radioFull.Length, letras + 1 + (int)(dt * 45)); if (letras < radioFull.Length && q / 4 != letras / 4) Sonidos.Toca("voz", .35f, radioQuien.text == "CAFETERA" ? 1.5f : radioQuien.text == "REMEDIOS" ? .95f : .7f); if (q != letras) { letras = q; radioTexto.text = radioFull.Substring(0, letras); } if (radioT <= 0) radioCaja.SetActive(false);
             }
             else if (cola.Count > 0) { var m = cola.Dequeue(); Hablar(m[0], m[1]); }
-            datos.text = "TUERCAS " + j.tuercas + (j.op.casco ? "\nPULSOS " + n.pulsos : ""); estadoCasco.text = j.op.casco ? "CASCO " + Mathf.CeilToInt(n.casco) : ""; estadoCasco.color = n.casco < 25 ? new Color(1, .4f, .25f) : Crema;
+            int cl = j.tuercas * 8 + n.pulsos + (j.op.casco ? 4 : 0); if (cl != claveDatos) { claveDatos = cl; datos.text = "TUERCAS " + j.tuercas + (j.op.casco ? "\nPULSOS " + n.pulsos : ""); } int fp = j.calidad != null ? Mathf.RoundToInt(j.calidad.fps) : 0, ck = j.op.casco ? Mathf.CeilToInt(n.casco) * 1000 + fp : -1; if (ck != claveCasco) { claveCasco = ck; estadoCasco.text = ck < 0 ? "" : "CASCO " + Mathf.CeilToInt(n.casco) + (fp > 0 ? "\nFPS " + fp + " · " + j.calidad.Texto : ""); } estadoCasco.color = n.casco < 25 ? new Color(1, .4f, .25f) : Crema;
             jefeCaja.SetActive(j.jefe.activo); if (j.jefe.activo) { var r = jefeBarra.rectTransform; r.anchorMin = Vector2.zero; r.anchorMax = new Vector2(Mathf.Clamp01(j.jefe.Vida), 1); r.offsetMin = Vector2.one * 2; r.offsetMax = -Vector2.one * 2; }
 
             // ---- controles
@@ -233,7 +235,11 @@ namespace Chatarra
             Prender(bFuego, j.entrada.fuego, colMira); Prender(bEscudo, n.escudoArriba, new Color(.4f, .8f, 1)); bEscudo.fillAmount = 1; Prender(bEspecial, j.entrada.especial, new Color(1, .6f, .2f));
             SetAlfa(bEscudo, n.escudo >= .05f); SetAlfa(bEspecial, ar.focos >= 1);
             gotas.color = new Color(1, 1, 1, n.agua * .8f); hollin.color = new Color(1, 1, 1, n.holl * .85f); rojo.color = new Color(1, .12f, .05f, n.respiro > 0 ? .6f : n.casco < 25 ? .22f + .14f * Mathf.Sin(j.reloj * 6) : Mathf.Max(0, n.sacudida - .25f) * .7f);
+            Ahorrar(gotas); Ahorrar(hollin); Ahorrar(rojo); Ahorrar(miraAro); Ahorrar(cargaImg); Ahorrar(flecha); Ahorrar(aviso); Ahorrar(titulo); Ahorrar(subtitulo); Ahorrar(nombreArma);
         }
+        int claveDatos = -1, claveCasco = -2, claveTiempo = -2;
+        /// <summary>Una capa transparente a pantalla completa cuesta igual que una visible: se apaga.</summary>
+        static void Ahorrar(Graphic g) { bool v = g.color.a > .012f; if (g.enabled != v) g.enabled = v; }
         static void Prender(Image b, bool si, Color c) { c.a = .55f; b.color = si ? c : new Color(.10f, .07f, .05f, .42f); }
         static void SetAlfa(Image b, bool si) { b.transform.GetChild(0).GetComponent<Image>().color = new Color(1, .95f, .84f, si ? .75f : .22f); }
 
@@ -262,9 +268,9 @@ namespace Chatarra
             p = Panel(Estado.Pausa, .72f); Rot(p, "PAUSA", 34, 110, 500, Crema); Bot(p, "SEGUIR VOLANDO", 0, 48, 280, Oxido, () => { j.entrada.Centrar(); j.Ir(Estado.Volando); }, 52); Bot(p, "AJUSTES", 0, -14, 280, osc, () => Ajustar(Estado.Pausa)); Bot(p, "SALIR DE LA MISIÓN", 0, -70, 280, osc, () => j.Ir(Estado.Portada));
             p = Panel(Estado.Fin, .74f); tituloFin = Rot(p, "", 34, 122, 760, Crema); textoFin = Rot(p, "", 16, 22, 680, Crema); textoFin.lineSpacing = 1.15f; Bot(p, "OTRA VEZ", -185, -128, 170, Oxido, () => j.Ir(Estado.Listo), 52); Bot(p, "MUNDOS", 0, -128, 170, osc, () => j.Ir(Estado.Mapa), 52); Bot(p, "TALLER", 185, -128, 170, Turq, () => AbrirTaller(Estado.Mapa), 52); MenuMapa(); MenuTaller();
 
-            p = Panel(Estado.Ajustes, .86f); Rot(p, "AJUSTES", 26, 148, 400, Crema); string[] k = { "modo", "sens", "inv", "suave", "auto", "vibra", "vel", "casco" };
-            for (int i = 0; i < k.Length; i++) { string q = k[i]; ajustes[q] = Bot(p, "", i % 2 == 0 ? -158 : 158, 100 - i / 2 * 52, 304, osc, () => { j.op.Cambiar(q); Pintar(); }); ajustes[q].fontSize = 14; }
-            Bot(p, "LISTO", 0, -124, 220, Oxido, () => j.Ir(volver)); Pintar();
+            p = Panel(Estado.Ajustes, .86f); Rot(p, "AJUSTES", 26, 148, 400, Crema); string[] k = { "modo", "sens", "inv", "suave", "auto", "vibra", "vel", "casco", "calidad" };
+            for (int i = 0; i < k.Length; i++) { string q = k[i]; ajustes[q] = Bot(p, "", i == 8 ? 0 : i % 2 == 0 ? -158 : 158, 108 - i / 2 * 46, i == 8 ? 620 : 304, osc, () => { j.op.Cambiar(q); Pintar(); }, 40); ajustes[q].fontSize = 14; }
+            Bot(p, "LISTO", 0, -134, 220, Oxido, () => j.Ir(volver)); Pintar();
         }
         // ---------------------------------------------------------------- mapa de mundos
         readonly Text[] textoMundo = new Text[2];
@@ -320,7 +326,7 @@ namespace Chatarra
         {
             var o = Juego.I.op; ajustes["modo"].text = "Control: " + (o.modo == ModoVuelo.Planeo ? "inclinar, PLANEO" : o.modo == ModoVuelo.Directo ? "inclinar, DIRECTO" : "JOYSTICK táctil"); ajustes["sens"].text = "Sensibilidad: " + Mathf.RoundToInt(o.sensibilidad * 100) + " %";
             ajustes["inv"].text = "Subir y bajar: " + (o.invertir ? "INVERTIDO" : "normal"); ajustes["suave"].text = "Giros de cámara: " + (o.suave ? "SUAVES" : "completos"); ajustes["auto"].text = "Disparo: " + (o.autofuego ? "AUTOMÁTICO" : "manual");
-            ajustes["vibra"].text = "Vibración: " + (o.vibrar ? "sí" : "NO"); ajustes["vel"].text = "Velocidad del juego: " + Mathf.RoundToInt(o.ritmo * 100) + " %"; ajustes["casco"].text = "Números en pantalla: " + (o.casco ? "sí" : "NO");
+            ajustes["vibra"].text = "Vibración: " + (o.vibrar ? "sí" : "NO"); ajustes["vel"].text = "Velocidad del juego: " + Mathf.RoundToInt(o.ritmo * 100) + " %"; ajustes["calidad"].text = "Calidad de imagen: " + Calidad.Nombres[o.calidad] + (Juego.I.calidad != null ? " (ahora " + Juego.I.calidad.Texto + ")" : "") + (o.calidad == 0 ? ", se ajusta sola para ir fluido" : ""); ajustes["casco"].text = "Números en pantalla: " + (o.casco ? "sí" : "NO");
         }
         void Ajustar(Estado desde) { volver = desde; Juego.I.Ir(Estado.Ajustes); }
         public void Mostrar(Estado e) { foreach (var kv in paneles) kv.Value.SetActive(kv.Key == e); if (e == Estado.Mapa) { textoMundo[0].text = "1\nVALLE DEL ÓXIDO\n\nLa Tosferina\nAtardecer con nubes" + ((Garaje.ganadas & 1) == 1 ? "\n\n¡CUMPLIDA!" : ""); textoMundo[1].text = "2\nMAR DE GRÚAS\n\nGaviota Coja\nDe las galaxias al alba" + ((Garaje.ganadas & 2) == 2 ? "\n\n¡CUMPLIDA!" : ""); } hud.SetActive(e == Estado.Volando || e == Estado.Pausa); if (e == Estado.Portada) textoBanco.text = "Nivel " + Juego.I.nivel + "   ·   " + Garaje.xp + " XP   ·   " + Juego.I.banco + " tuercas" + (Juego.I.entrada.haySensor ? "" : "   ·   sin sensor: joystick táctil"); }
