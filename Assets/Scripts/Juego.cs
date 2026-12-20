@@ -151,7 +151,7 @@ namespace Chatarra
             if (taller)
             {   // gira sola; con el dedo la giras tú
                 if (Input.touchCount == 1) { var q = Input.GetTouch(0); float x = q.position.x / Pantalla.W; if (x > .32f && x < .68f) { vueltaTaller += q.deltaPosition.x / Pantalla.U * .8f; gira = 2; } } gira -= dt; if (gira <= 0) vueltaTaller += dt * 14;
-                ui.mirarPiloto -= dt; float k = ui.mirarPiloto > 0 ? 1 : 0; acerca = Mathf.Lerp(acerca, k, 1 - Mathf.Exp(-dt * 3.5f)); porFuera.tr.position = new Vector3(0, .1f, 8); porFuera.tr.rotation = Quaternion.Euler(-6 * (1 - acerca), 205 + vueltaTaller * (1 - acerca) + acerca * Mathf.Sin(reloj * .8f) * 28 - acerca * 25, 0);
+                ui.mirarPiloto -= dt; float k = ui.mirarPiloto > 0 ? 1 : 0; acerca = Mathf.Lerp(acerca, k, 1 - Mathf.Exp(-dt * 3.5f)); porFuera.tr.position = new Vector3(0, .1f, 8); porFuera.tr.rotation = Quaternion.Euler(-6 * (1 - acerca), 205 + vueltaTaller * (1 - acerca) + acerca * (12 + Mathf.Sin(reloj * .8f) * 12), 0);
                 Vector3 mira = Vector3.Lerp(new Vector3(0, 2.0f, 8), porFuera.tr.TransformPoint(new Vector3(0, 2.15f, -.3f)), acerca); cam.transform.position = mira + Vector3.Lerp(new Vector3(0, .7f, -14.5f), new Vector3(0, .1f, -4.6f), acerca); cam.transform.rotation = Quaternion.LookRotation(mira + Vector3.up * Mathf.Lerp(1.5f, 0, acerca) - cam.transform.position); cam.fieldOfView = 46;
                 Vector3 fa = new Vector3(-9, 5.2f, 15); Efectos.Punto(fa, 2.6f, new Color(1, .72f, .35f, .5f)); Efectos.Punto(new Vector3(10, 4.4f, 17), 2.0f, new Color(1, .62f, .30f, .4f));
             }

@@ -26,17 +26,17 @@ namespace Chatarra
             var m = new Malla(); const int na = 18, nz = 20; Color hondo = Modelo.Col("#0E4A57"), medio = Modelo.Col("#1F8A8C"), claro = Modelo.Col("#7FE0CF"), espuma = Modelo.Col("#F0FBF6"); Vector3 cen = new Vector3(0, 13, 0);
             System.Func<int, int, float, Vector3> P = (i, j, g) =>
             {
-                float k = i / (float)na, z = j / (float)nz, an = Mathf.Lerp(222, 2, k) * Mathf.Deg2Rad, w = z * Mathf.PI * 2, r = 33 + g + Mathf.Sin(w * 2 + k * 5) * 1.6f + Mathf.Sin(w * 5 + k * 11) * .8f - k * k * 4;
+                float k = i / (float)na, z = j / (float)nz, an = Mathf.Lerp(222, 42, k) * Mathf.Deg2Rad, w = z * Mathf.PI * 2, r = 33 + g + Mathf.Sin(w * 2 + k * 5) * 1.6f + Mathf.Sin(w * 5 + k * 11) * .8f - k * k * 4;
                 return cen + new Vector3(Mathf.Cos(an) * r, Mathf.Sin(an) * r * .94f, z * L);
             };
             for (int j = 0; j < nz; j++) for (int i = 0; i < na; i++)
                 {
                     Vector3 a = P(i, j, 0), b = P(i + 1, j, 0), c = P(i + 1, j + 1, 0), d = P(i, j + 1, 0), e = (a + c) * .5f, dentro = cen + Vector3.forward * e.z - e; float k = i / (float)na, f = Mathf.Abs(Mathf.Sin(i * 3.1f + j * 7.7f));
-                    Color col = k < .55f ? Color.Lerp(hondo, medio, k / .55f) : Color.Lerp(medio, claro, (k - .55f) / .45f); if (i >= na - 2) col = espuma; else if (f > .93f) col = Color.Lerp(col, espuma, .5f); col.a = i > na * .62f && i < na - 2 ? 0 : 1; m.Quad(a, b, c, d, dentro, col);
+                    Color col = k < .55f ? Color.Lerp(hondo, medio, k / .55f) : Color.Lerp(medio, claro, (k - .55f) / .45f); col = Color.Lerp(col, medio, f * .22f); if (i >= na - 1) col = espuma; else if (f > .95f) col = Color.Lerp(col, espuma, .3f); col.a = k > .60f ? 0 : 1; if (col.a < .5f) col = new Color(col.r * .80f, col.g * .80f, col.b * .82f, 0); m.Quad(a, b, c, d, dentro, col);
                     Vector3 a2 = P(i, j, 3), b2 = P(i + 1, j, 3), c2 = P(i + 1, j + 1, 3), d2 = P(i, j + 1, 3); col.a = 1; m.Quad(a2, b2, c2, d2, -dentro, Color.Lerp(col, hondo, .4f));
                     if (i == na - 1) m.Quad(b, b2, c2, c, Vector3.down, espuma);
                 }
-            for (int j = 0; j < 34; j++) { Vector3 p = P(na, j * nz / 34, 1) + new Vector3(Mathf.Sin(j * 5.1f) * 1.5f, -Mathf.Abs(Mathf.Sin(j * 2.3f)) * 5, j * L / 34f % 10); m.Esfera(Matrix4x4.TRS(p, Quaternion.identity, Vector3.one * (2.2f + 1.6f * Mathf.Abs(Mathf.Sin(j * 1.7f)))), 6, espuma); }
+            for (int j = 0; j < 34; j++) { Vector3 p = P(na, j * nz / 34, 1) + new Vector3(Mathf.Sin(j * 5.1f) * 1.5f, -Mathf.Abs(Mathf.Sin(j * 2.3f)) * 9, j * L / 34f % 10); m.Esfera(Matrix4x4.TRS(p, Quaternion.identity, Vector3.one * (2.2f + 1.6f * Mathf.Abs(Mathf.Sin(j * 1.7f)))), 6, espuma); }
             return m.Crear("ola");
         }
         public EscenarioMar(Transform padre) : base(padre, "Mar")

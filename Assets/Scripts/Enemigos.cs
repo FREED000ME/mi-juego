@@ -76,13 +76,13 @@ namespace Chatarra
         public void Lancha(float x) { var e = Nuevo(Tipo.Lancha, new Vector3(x, 0, 240)); e.cad = 1.6f; Sonidos.En("turbo", e.p, .6f, 1.4f); }
         public void Mina(Vector3 p) { Nuevo(Tipo.Mina, p); }
         public void CampoMinas(int n, float z = 250) { for (int i = 0; i < n; i++) Mina(new Vector3(-20 + (i * 17 % 41), 7 + (i * 11 % 25), z + i * 17)); }
-        bool mantasTranquilas; float mantaT;
+        bool mantasTranquilas; float mantaT; int roces;
         public void Mantas()
         {
-            mantasTranquilas = true; mantaT = 0; for (int i = 0; i < 3; i++) { var e = Nuevo(Tipo.Manta, Juego.I.nave.pos + new Vector3((i - 1) * 16, 13 + (i == 1 ? 5 : 0), -30 - i * 6)); e.off = new Vector3((i - 1) * 15, i == 1 ? 12 : 8, i == 1 ? 34 : 24); e.fase = i * 1.4f; }
+            mantasTranquilas = true; mantaT = 0; roces = 0; for (int i = 0; i < 3; i++) { var e = Nuevo(Tipo.Manta, Juego.I.nave.pos + new Vector3((i - 1) * 16, 13 + (i == 1 ? 5 : 0), -30 - i * 6)); e.off = new Vector3((i - 1) * 22, i == 1 ? 19 : 14, i == 1 ? 44 : 34); e.fase = i * 1.4f; }
             Juego.I.ui.Radio("CAFETERA", "Mantas volantes en migración. Si no disparas, nos cubren.", true); Sonidos.Toca("nana", .5f, .5f);
         }
-        public void Molestar() { if (!mantasTranquilas) return; mantasTranquilas = false; Juego.I.nave.cubierto = false; Juego.I.ui.Radio("CAFETERA", "Les disparaste. Se van. Yo también me iría.", true); foreach (var e in todos) if (e.vivo && e.tipo == Tipo.Manta) e.paso = 1; }
+        public void Molestar() { if (!mantasTranquilas) return; if (++roces < 4) { if (roces == 1) Juego.I.ui.Aviso("¡CUIDADO CON LAS MANTAS!"); return; } mantasTranquilas = false; Juego.I.nave.cubierto = false; Juego.I.ui.Radio("CAFETERA", "Les disparaste. Se van. Yo también me iría.", true); foreach (var e in todos) if (e.vivo && e.tipo == Tipo.Manta) e.paso = 1; }
         public void Lavadora(Vector3 p, Vector3 v) { var e = Nuevo(Tipo.Lavadora, p); e.v = v; }
 
         public void Rizo()

@@ -68,7 +68,7 @@ namespace Chatarra
             if (Garaje.mejora[3] >= 3) mej.G("motor3").localScale = Vector3.one * (1 + .10f * Mathf.Sin(t * 6));
             if (Garaje.mejora[4] >= 2) mej.G("cab2").localRotation = Quaternion.Euler(0, 0, n.holl > .04f || n.agua > .05f ? 12 + 48 * Mathf.Sin(t * 7) : 62);
             if (Garaje.mejora[0] >= 3) Efectos.Aro(Punto(new Vector3(0, -.58f, 2.4f)), .48f, .035f, new Color(.2f, .6f, .65f, 1) * (n.turbo > 0 ? 1.3f : .5f), 22);
-            if (pecera != null) { pecera.G("pez").localPosition = new Vector3(-.62f + Mathf.Sin(t * 1.3f) * .035f, -.165f + Mathf.Sin(t * 2.1f) * .015f, .775f); pecera.G("pez").localScale = new Vector3(Mathf.Cos(t * 1.3f) > 0 ? -1 : 1, 1, 1); }
+            if (pecera != null) { pecera.G("pez").localPosition = new Vector3(-.605f + Mathf.Sin(t * 1.3f) * .022f, -.168f + Mathf.Sin(t * 2.1f) * .015f, .775f); pecera.G("pez").localScale = new Vector3(Mathf.Cos(t * 1.3f) > 0 ? -.75f : .75f, .75f, .75f); }
 
             MoverArma(a, dt, t);
             Cafetera(n, a, dt, t);

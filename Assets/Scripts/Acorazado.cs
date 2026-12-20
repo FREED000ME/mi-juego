@@ -18,9 +18,9 @@ namespace Chatarra
         int fase; bool listo; float t, cad, flash, muerte, abre; int ronda; Vector3 p;
         public Acorazado(Transform padre)
         {
-            m = Modelo.Crear("acorazado", padre, 1); for (int i = 1; i <= 4; i++) ps.Add(new Parte { j = this, m = m, g = m.G("torre" + i), max = 105, radio = 4.6f, fase = 0, i = i, off = new Vector3(0, 1.6f, 0) });
+            m = Modelo.Crear("acorazado", padre, 1.35f); for (int i = 1; i <= 4; i++) ps.Add(new Parte { j = this, m = m, g = m.G("torre" + i), max = 105, radio = 6, fase = 0, i = i, off = new Vector3(0, 1.6f, 0) });
             for (int i = 0; i < 3; i++) { var c = Modelo.Crear("caldera", padre, 1); cal.Add(c); ps.Add(new Parte { j = this, m = c, g = c.tr, max = 115, radio = 6, fase = 2, i = i }); }
-            ps.Add(new Parte { j = this, m = m, g = m.G("puente"), max = 330, radio = 8, fase = 4, off = new Vector3(0, 1, 0) }); Reiniciar();
+            ps.Add(new Parte { j = this, m = m, g = m.G("puente"), max = 330, radio = 10.5f, fase = 4, off = new Vector3(0, 1, 0) }); Reiniciar();
         }
         public override IEnumerable<Blanco> Blancos() { foreach (var x in ps) yield return x; }
         public override float Vida { get { float a = 0, b = 0; foreach (var x in ps) { a += Mathf.Max(0, x.vida); b += x.max; } return a / b; } }
@@ -31,7 +31,7 @@ namespace Chatarra
         }
         public override void Entrar()
         {
-            Reiniciar(); activo = true; t = 0; cad = 3; ronda = 0; p = new Vector3(0, -2, 420); m.go.SetActive(true); Sonidos.Toca("silbato", 1, .5f); Vibrar.Ms(700, 120);
+            Reiniciar(); activo = true; t = 0; cad = 3; ronda = 0; p = new Vector3(0, -8, 440); m.go.SetActive(true); Sonidos.Toca("silbato", 1, .5f); Vibrar.Ms(700, 120);
             Juego.I.ui.Titulo("ACORAZADO ADUANA", "Primero las torretas de la cubierta");
         }
         EscenarioMar Mar { get { return (EscenarioMar)Juego.I.mapa; } }
@@ -56,7 +56,7 @@ namespace Chatarra
             if (f == 3) { ui.Titulo("¡POR LA CHIMENEA!", ""); Sonidos.Toca("turbo", 1, .7f); Juego.I.nave.turbo = 2.4f; ui.Radio("CAFETERA", "Arriba hay luz. Eso suele ser bueno.", true); }
             if (f == 4)
             {
-                ui.Destello(Color.white); Mar.Saltar(3); foreach (var c in cal) c.go.SetActive(false); m.go.SetActive(true); p = new Vector3(0, -4, 190); abre = 1; ui.Titulo("EL PUENTE DE MANDO", "Es lo último que le queda"); Juego.I.capsulas.Soltar(new Vector3(-6, 20, 130), 0);
+                ui.Destello(Color.white); Mar.Saltar(3); foreach (var c in cal) c.go.SetActive(false); m.go.SetActive(true); p = new Vector3(0, -24, 190); abre = 1; ui.Titulo("EL PUENTE DE MANDO", "Es lo último que le queda"); Juego.I.capsulas.Soltar(new Vector3(-6, 20, 130), 0);
             }
         }
         public override void Tick(Nave n, float dt)
@@ -71,7 +71,7 @@ namespace Chatarra
                     foreach (var x in ps) if (x.fase == 0 && x.vida > 0) x.g.rotation = Quaternion.Slerp(x.g.rotation, Quaternion.LookRotation(x.g.position - n.pos), 1 - Mathf.Exp(-dt * 3));
                     if (listo && cad <= 0)
                     {
-                        var x = ps[ronda++ % 4]; int c = 0; while (x.vida <= 0 && c++ < 4) x = ps[ronda++ % 4]; Vector3 o = x.Pos - x.g.forward * 8; bool pesada = ronda % 4 == 0;
+                        var x = ps[ronda++ % 4]; int c = 0; while (x.vida <= 0 && c++ < 4) x = ps[ronda++ % 4]; Vector3 o = x.Pos - x.g.forward * 11; bool pesada = ronda % 4 == 0;
                         en.Dispara(o + x.g.right, n.pos + (Vector3)n.vel * .6f, pesada ? 46 : 66, pesada ? 13 : 8, pesada ? 1 : 0, 3); if (!pesada) en.Dispara(o - x.g.right, n.pos + (Vector3)n.vel * .6f, 66, 8, 0, 3); Sonidos.En("olla", o, .8f, .5f); cad = .55f + Quedan(0) * .16f;
                         if (ronda % 7 == 0) en.Lancha(Random.value < .5f ? -22 : 22);
                     }
@@ -90,7 +90,7 @@ namespace Chatarra
                 case 3: // chimenea
                     n.invul = .3f; n.fuerza += Vector2.up * 16; n.sacudida = Mathf.Max(n.sacudida, .35f); if (t > 2.3f) { Fase(4); return; } break;
                 case 4: // puente
-                    p.z = Mathf.Lerp(p.z, 88, dt * .9f); p.x = Mathf.Sin(t * .45f) * 13; p.y = -9 + Mathf.Sin(t * .7f) * 1.5f; listo = t > 2.5f;
+                    p.z = Mathf.Lerp(p.z, 88, dt * .9f); p.x = Mathf.Sin(t * .45f) * 13; p.y = -21 + Mathf.Sin(t * .7f) * 1.5f; listo = t > 2.5f;
                     if (Random.value < dt * 7) Efectos.Humo(m.tr.TransformPoint(new Vector3(Random.Range(-10f, 10f), 16, Random.Range(0f, 50f))), Vector3.up * 8, 3, new Color(.12f, .1f, .1f, .55f), 2, false);
                     if (listo && cad <= 0)
                     {

@@ -72,7 +72,7 @@ namespace Chatarra
                     d = Mathf.Min(d, Seg(p, new Vector2(.14f, .42f), new Vector2(-.13f, .02f), .05f)); d = Mathf.Min(d, Seg(p, new Vector2(-.13f, .02f), new Vector2(.13f, .02f), .05f)); d = Mathf.Min(d, Seg(p, new Vector2(.13f, .02f), new Vector2(-.14f, -.42f), .05f)); break;
                 case 5: // Arpón: cable que baja y termina en gancho
                     d = Seg(p, new Vector2(0, .88f), new Vector2(0, -.10f), .05f); for (int i = 0; i < 9; i++) d = Mathf.Min(d, Seg(p, new Vector2(-.30f, -.10f) + Pol(i * -22.5f, .30f), new Vector2(-.30f, -.10f) + Pol((i + 1) * -22.5f, .30f), .05f));
-                    d = Mathf.Min(d, Seg(p, new Vector2(-.60f, -.06f), new Vector2(-.42f, -.20f), .05f)); d = Mathf.Min(d, Seg(p, new Vector2(-.22f, .60f), new Vector2(.22f, .60f), .04f)); d = Mathf.Min(d, Seg(p, new Vector2(.50f, -.10f), new Vector2(.84f, -.10f), .05f)); break;
+                    d = Mathf.Min(d, Seg(p, new Vector2(-.60f, -.06f), new Vector2(-.42f, -.20f), .05f)); d = Mathf.Min(d, Seg(p, new Vector2(-.22f, .60f), new Vector2(.22f, .60f), .04f)); break;
             }
             return d;
         }
