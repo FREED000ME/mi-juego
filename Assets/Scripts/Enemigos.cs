@@ -69,7 +69,7 @@ namespace Chatarra
         }
         public void Toro(float x) { var e = Nuevo(Tipo.Triciclo, new Vector3(x, 14, 240)); e.cad = 0; }
         public void Torreta(float x, float z = 320) { Nuevo(Tipo.Torreta, new Vector3(x, 0, z)); }
-        public void Gusano(float lado) { var e = Nuevo(Tipo.Gusano, new Vector3(lado * 34, -8, 150)); e.off.x = lado; foreach (var s in cuerpo) s.go.SetActive(true); Sonidos.Toca("temblor", 1); Vibrar.Ms(400, 70); }
+        public void Gusano(float lado) { var e = Nuevo(Tipo.Gusano, new Vector3(lado * 34, -8, 235)); e.off.x = lado; foreach (var s in cuerpo) s.go.SetActive(true); Sonidos.Toca("temblor", 1); Vibrar.Ms(400, 70); }
         public void Lavadora(Vector3 p, Vector3 v) { var e = Nuevo(Tipo.Lavadora, p); e.v = v; }
 
         public void Rizo()
@@ -184,7 +184,7 @@ namespace Chatarra
         static Vector3 Arco(float k, float lado, float z) { return new Vector3(lado * Mathf.Lerp(36, -36, k), -7 + Mathf.Sin(k * Mathf.PI) * 33, z - 10 * k); }
         void Serpear(Enemigo e, Nave n, float mundo, float dt)
         {
-            e.off.z = e.t < .01f || e.paso == 0 ? 150 : e.off.z - mundo * dt; if (e.paso == 0) e.paso = 1;
+            e.off.z = e.t < .01f || e.paso == 0 ? 235 : e.off.z - mundo * dt; if (e.paso == 0) e.paso = 1;
             float z = e.off.z; const float dur = 3.6f; float k = (e.t - 1.2f) / dur;
             if (e.t < 1.2f) { Efectos.Polvo(new Vector3(e.off.x * 33, 1, z), 4, 1); e.p = new Vector3(e.off.x * 36, -8, z); e.m.tr.position = e.p; return; }
             e.p = Arco(k, e.off.x, z); Vector3 sig = Arco(k + .02f, e.off.x, z); e.m.tr.position = e.p; e.m.tr.rotation = Quaternion.LookRotation(e.p - sig);

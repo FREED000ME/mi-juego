@@ -45,7 +45,7 @@ namespace Chatarra
             if (Juego.I.enemigos.HayDetras) { yaw = 0; brinco = Mathf.Max(brinco, .7f); }
             mirada = Quaternion.Slerp(mirada, Quaternion.Euler(0, yaw, 0), 1 - Mathf.Exp(-dt * 6)); brinco = Mathf.Max(0, brinco - dt * 2.5f);
             m.G("cafetera").localRotation = mirada * Quaternion.Euler(0, 0, Mathf.Sin(t * 26) * 9 * brinco);
-            m.G("cafetera").localPosition = new Vector3(.60f, -.285f + Mathf.Abs(Mathf.Sin(t * 13)) * .035f * brinco, .90f);
+            m.G("cafetera").localPosition = new Vector3(.47f, -.285f + Mathf.Abs(Mathf.Sin(t * 13)) * .035f * brinco, .90f);
 
             if (n.escudoArriba)
             {
