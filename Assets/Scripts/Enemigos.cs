@@ -35,7 +35,7 @@ namespace Chatarra
         readonly BalaE[] bs = new BalaE[40];
         public int derribados, balasVivas; public bool HayDetras; public float ladoDetras;
 
-        public Enemigos(Transform padre) { this.padre = padre; for (int i = 0; i < 11; i++) { var s = Modelo.Crear("segmento", padre, 1.5f - i * .07f); s.go.SetActive(false); cuerpo.Add(s); } }
+        public Enemigos(Transform padre) { this.padre = padre; for (int i = 0; i < 11; i++) { var s = Modelo.Crear("segmento", padre, 1.75f - i * .075f); s.go.SetActive(false); cuerpo.Add(s); } }
         public void Reiniciar()
         {
             foreach (var e in todos) e.Apagar(); foreach (var s in cuerpo) s.go.SetActive(false);
@@ -192,7 +192,7 @@ namespace Chatarra
             bool toca = (e.p - n.pos).magnitude < 4.2f;
             for (int i = 0; i < cuerpo.Count; i++)
             {
-                float kk = k - (i + 1) * .052f; Vector3 p = Arco(kk, e.off.x, z), q = Arco(kk + .02f, e.off.x, z);
+                float kk = k - (i + 1) * .030f; Vector3 p = Arco(kk, e.off.x, z), q = Arco(kk + .02f, e.off.x, z);
                 cuerpo[i].go.SetActive(kk > -.08f && kk < 1.08f); cuerpo[i].tr.position = p; cuerpo[i].tr.rotation = Quaternion.LookRotation(p - q); if ((p - n.pos).magnitude < 3.6f) toca = true;
             }
             if (toca) n.Daño(16, e.p);
