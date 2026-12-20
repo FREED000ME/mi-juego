@@ -40,7 +40,7 @@ namespace Chatarra
             bEscudo = Boton(t, "ESCUDO"); bEspecial = Boton(t, "TOS"); bFuego = Boton(t, "FUEGO"); bArma = Boton(t, ""); iconoArma = Img(bArma.transform, miras[0], Color.white); Boton(t, "II").name = "bPausa"; Boton(t, "+").name = "bCentrar";
             aviso = Txt(t, "", 20, TextAnchor.MiddleCenter, Crema, true); titulo = Txt(t, "", 34, TextAnchor.MiddleCenter, Crema, true); subtitulo = Txt(t, "", 15, TextAnchor.MiddleCenter, Crema, true);
             datos = Txt(t, "", 14, TextAnchor.UpperLeft, Crema, true); estadoCasco = Txt(t, "", 14, TextAnchor.UpperRight, Crema, true);
-            var caja = Img(t, barra, new Color(.10f, .07f, .05f, .62f)); radioCaja = caja.gameObject; radioQuien = Txt(caja.transform, "", 12, TextAnchor.UpperLeft, new Color(1, .72f, .35f), false); radioTexto = Txt(caja.transform, "", 15, TextAnchor.UpperLeft, Crema, false); radioCaja.SetActive(false);
+            var caja = Img(t, barra, new Color(.10f, .07f, .05f, .62f)); radioCaja = caja.gameObject; radioQuien = Txt(caja.transform, "", 12, TextAnchor.UpperLeft, new Color(1, .72f, .35f), false); radioTexto = Txt(caja.transform, "", 14, TextAnchor.UpperLeft, Crema, false); radioCaja.SetActive(false);
             var jc = Img(t, barra, new Color(.10f, .07f, .05f, .6f)); jefeCaja = jc.gameObject; jefeBarra = Img(jc.transform, barra, new Color(.95f, .30f, .16f)); jefeCaja.SetActive(false);
             velo = Img(raiz, barra, new Color(0, 0, 0, 0)); Llenar(velo.rectTransform);
             Menus(); Acomodar();
@@ -148,10 +148,10 @@ namespace Chatarra
             canvas.scaleFactor = Pantalla.U; ultimoAn = An; float cx = An / 2;
             Pon(bFuego, Entrada.BFuego); Pon(bEspecial, Entrada.BEspecial); Pon(bArma, Entrada.BArma); Pon(bEscudo, Entrada.BEscudo); Pon(hud.transform.Find("bPausa").GetComponent<Image>(), Entrada.BPausa); Pon(hud.transform.Find("bCentrar").GetComponent<Image>(), Entrada.BCentrar);
             Llenar(iconoArma.rectTransform); iconoArma.rectTransform.offsetMin = Vector2.one * 11; iconoArma.rectTransform.offsetMax = Vector2.one * -11;
-            var gr = Entrada.Gas; Pon(gasBarra, gr.center.x, gr.center.y, 12, gr.height); Pon(aviso, cx, Al * .70f, 620, 30); Pon(titulo, cx, Al * .66f, 700, 46); Pon(subtitulo, cx, Al * .66f - 32, 620, 24);
+            var gr = Entrada.Gas; Pon(gasBarra, gr.center.x, gr.center.y, 12, gr.height); Pon(aviso, cx, Al - 124, 620, 30); Pon(titulo, cx, Al - 136, 700, 46); Pon(subtitulo, cx, Al - 168, 620, 24);
             Pon(datos, Entrada.BCentrar.x + 135, Al - 42, 200, 40); Pon(estadoCasco, Entrada.BPausa.x - 135, Al - 42, 200, 40);
-            float ra = Mathf.Min(440, An - 380); Pon(radioCaja.GetComponent<Image>(), cx, Al - 48, ra, 52); Pon(radioQuien, ra / 2, 40, ra - 24, 16); Pon(radioTexto, ra / 2, 17, ra - 24, 24);
-            Pon(jefeCaja.GetComponent<Image>(), cx, Al - 92, 320, 12); Pon(nombreArma, 0, 0, 260, 24); Pon(tiempoArma, 0, 0, 60, 18);
+            float ra = Mathf.Min(440, An - 440); Pon(radioCaja.GetComponent<Image>(), cx, Al - 48, ra, 64); Pon(radioQuien, ra / 2, 51, ra - 22, 16); Pon(radioTexto, ra / 2, 22, ra - 22, 38);
+            Pon(jefeCaja.GetComponent<Image>(), cx, Al - 96, 320, 12); Pon(nombreArma, 0, 0, 260, 24); Pon(tiempoArma, 0, 0, 60, 18);
         }
 
         // ================================================================ lo que llaman los demás
@@ -190,7 +190,7 @@ namespace Chatarra
             {
                 pop = Mathf.Max(0, pop - dt * 2.6f); float fija = ar.objetivo != null ? .80f : 1, t = (ar.actual == 1 ? 104 : 78) * fija * (1 + pop * pop * 1.5f); Pon(mira, s.x, s.y, t, t);
                 float g = ar.actual == 0 ? Mathf.Sin(j.reloj * 2) * 4 : ar.actual == 3 ? (ar.objetivo != null ? j.reloj * 120 : 0) : ar.actual == 1 ? j.reloj * 18 : 0; mira.rectTransform.localRotation = Quaternion.Euler(0, 0, g + pop * pop * 200);
-                Color c = ar.trabada > 0 ? new Color(.55f, .5f, .48f) : Color.Lerp(colMira, new Color(1, .25f, .1f), Mathf.Clamp01(ar.calor * 1.6f - .8f)); mira.color = c;
+                Color c = colMira; if (ar.trabada > 0) c.a = .25f + .25f * Mathf.Sin(j.reloj * 18); mira.color = c; // el color es del arma y de nadie más
                 Pon(miraAro, s.x, s.y, t * 1.28f, t * 1.28f); miraAro.color = ar.objetivo != null ? new Color(1, 1, 1, .55f) : new Color(1, 1, 1, 0);
                 Pon(cargaImg, s.x, s.y, 190 - 110 * ar.carga, 190 - 110 * ar.carga); cargaImg.color = new Color(1, .75f - ar.carga * .4f, .25f, ar.carga);
                 nombreT -= dt; nombreArma.rectTransform.anchoredPosition = new Vector2(s.x, s.y - t * .5f - 18); var cn = colMira; cn.a = Mathf.Clamp01(nombreT * 2); nombreArma.color = cn;

@@ -151,7 +151,7 @@ namespace Chatarra
         {
             casco = Mathf.Min(100, casco + c); respiro = 0;
             int peor = 0; for (int i = 1; i < 6; i++) if (zona[i] > zona[peor]) peor = i;
-            zona[peor] = 0; Juego.I.cabina.Cinta((Zona)peor);
+            bool habia = zona[peor] > .01f; zona[peor] = 0; Juego.I.cabina.Cinta((Zona)peor, habia);
         }
     }
 }

@@ -37,7 +37,7 @@ namespace Chatarra
         public float frote; public bool haySensor; public string sensor = "";
         public System.Action<Entrada, float> piloto; // piloto automático para las pruebas
 
-        Vector3 grav = Vector3.down, neutra = Vector3.down; float sinSenal;
+        Vector3 grav = Vector3.down, neutra = Vector3.down; float sinSenal, discrepa;
         Vector2 ejeSuave;
 
         class Dedo { public int id; public Vector2 ini, pos, ant; public float t; public string rol; public bool usado; public float gasIni; public readonly List<Vector3> h = new List<Vector3>(); }
@@ -68,7 +68,7 @@ namespace Chatarra
         }
         void LeerSensor(float dt)
         {
-            Vector3 g = Vector3.zero;
+            Vector3 g = Vector3.zero, ac = Input.acceleration;
             if (GravitySensor.current != null && sinSenal < .6f) g = GravitySensor.current.gravity.ReadValue();
             if (g.sqrMagnitude < .01f)
             {
@@ -76,6 +76,8 @@ namespace Chatarra
                 if (g.sqrMagnitude < .01f) return;
                 grav = Vector3.Slerp(grav, g.normalized, 1 - Mathf.Exp(-dt * 9)); return;
             }
+            // si el sensor de gravedad contradice al acelerómetro en reposo, se confía en el acelerómetro
+            if (Mathf.Abs(ac.magnitude - 1) < .15f) { discrepa = Mathf.Max(0, discrepa + (Vector3.Dot(g.normalized, ac.normalized) < .6f ? dt : -dt)); if (discrepa > 1) sinSenal = 99; }
             grav = Vector3.Slerp(grav, g.normalized, 1 - Mathf.Exp(-dt / .06f));
         }
         public void Centrar() { neutra = grav; ejeSuave = Vector2.zero; }

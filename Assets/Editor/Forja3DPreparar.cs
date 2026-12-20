@@ -91,7 +91,7 @@ public static class Prueba
     /// <summary>v = 0 piloto hábil, 1 normal, 2 torpe (no esquiva).</summary>
     static void Mision(int v)
     {
-        j.Ir(Estado.Portada); j.Despegar(); j.entrada.piloto = (e, dt) => Piloto(e, v); float[] t = { 4, 9, 17, 31, 38.5f, 47, 64, 74, 88, 100, 112.2f, 122, 136, 148.6f, 158, 179.5f, 186, 191, 198, 206, 214 }; int k = 0; int balas = 0; float tj = 0; var reloj = System.Diagnostics.Stopwatch.StartNew(); float tProximo = 30;
+        j.Ir(Estado.Portada); j.Despegar(); j.entrada.piloto = (e, dt) => Piloto(e, v); float[] t = { 4, 9, 17, 31, 38.5f, 47, 64, 74, 84.5f, 88, 100, 111.2f, 122, 137.5f, 149.2f, 158, 179.5f, 186, 191, 198, 206, 214 }; int k = 0; int balas = 0; float tj = 0; var reloj = System.Diagnostics.Stopwatch.StartNew(); float tProximo = 30;
         while (j.estado == Estado.Volando && j.tiempo < 420)
         {
             j.Tick(1 / 60f); balas = Mathf.Max(balas, j.enemigos.balasVivas); if (j.jefe.activo) tj += 1 / 60f;

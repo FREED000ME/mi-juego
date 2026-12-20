@@ -13,7 +13,7 @@ namespace Chatarra
         public void Culatazo(bool izq) { if (izq) culI = .16f; else culD = .16f; }
         public void Brinco() { brinco = 1; }
         public void Golpe(Zona z, float d) { Juego.I.ui.Grieta(z, d); brinco = 1; }
-        public void Cinta(Zona z) { Juego.I.ui.QuitarGrieta(); Juego.I.ui.Aviso("REPARADO CON CINTA: " + Nombre(z)); }
+        public void Cinta(Zona z, bool habia) { Juego.I.ui.QuitarGrieta(); Juego.I.ui.Aviso(habia ? "REPARADO CON CINTA: " + Nombre(z) : "CASCO REPARADO"); }
         public static string Nombre(Zona z) { return new[] { "ALA IZQUIERDA", "ALA DERECHA", "MOTOR", "MORRO", "ALERONES", "VIDRIO" }[(int)z]; }
 
         public void Tick(Nave n, Armas ar, Camera cam, float dt, float t)
@@ -21,7 +21,7 @@ namespace Chatarra
             Quaternion act = n.giro * n.actitud;
             float tiembla = .0016f + (n.velocidad / 100) * .0022f + n.zona[4] * .006f + (n.ahogo > 0 ? .008f : 0);
             Vector3 vib = new Vector3(Mathf.PerlinNoise(t * 31, 0) - .5f, Mathf.PerlinNoise(0, t * 34) - .5f, 0) * tiembla * 2;
-            tr.position = n.pos + act * vib; tr.rotation = act;
+            tr.position = n.pos + act * (vib + new Vector3(0, -.075f, 0)); tr.rotation = act;
             // la cámara gira solo el 60 % de lo que gira la nave: el horizonte sigue siendo un descanso
             cam.transform.position = n.pos;
             float s = n.sacudida * n.sacudida;
@@ -30,6 +30,8 @@ namespace Chatarra
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, n.turbo > 0 ? 76 : 62 + n.velocidad * .04f, 1 - Mathf.Exp(-dt * 5));
 
             helice += dt * (n.ahogo > 0 ? 420 : 900 + n.velocidad * 14); m.G("helice").localRotation = Quaternion.Euler(0, 0, helice);
+            bool gira = n.ahogo <= 0; if (m.G("helice").gameObject.activeSelf == gira) m.G("helice").gameObject.SetActive(!gira);
+            if (gira) for (int i = 0; i < 5; i++) { float a = (helice * .13f + i * 72) * Mathf.Deg2Rad; Vector3 d = act * new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0), l = act * new Vector3(-Mathf.Sin(a), Mathf.Cos(a), 0); Efectos.Aspa(Punto(new Vector3(0, -.56f, 2.52f)) + d * .52f, d * .60f, l * .24f, new Color(.20f, .13f, .09f, .20f)); }
             m.G("volante").localRotation = Quaternion.Euler(0, 0, -n.vel.x * 2.6f);
             m.G("aguja_aliento").localRotation = Quaternion.Euler(0, 0, 125 - n.aliento * 2.5f);
             m.G("aguja_altura").localRotation = Quaternion.Euler(0, 0, 130 - n.pos.y * 7);

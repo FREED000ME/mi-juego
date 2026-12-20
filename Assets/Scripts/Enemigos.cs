@@ -10,7 +10,7 @@ namespace Chatarra
         public Tipo tipo; public Modelo m; public Vector3 p, v, off; public float vida, t, cad, fase; public int grupo, paso; public bool vivo, molesto; float flash;
         public Vector3 Pos { get { return p; } }
         public bool Vivo { get { return vivo && p.z > 2; } }
-        public float Radio { get { return tipo == Tipo.Gusano ? 2.6f : tipo == Tipo.Lavadora ? 2.2f : tipo == Tipo.Torreta ? 3.4f : 3.2f; } }
+        public float Radio { get { return tipo == Tipo.Gusano ? 2.6f : tipo == Tipo.Lavadora ? 2.4f : tipo == Tipo.Torreta ? 4.0f : 3.9f; } }
         public void Recibir(float d, Vector3 q)
         {
             if (!vivo) return; vida -= d; flash = .09f; m.Destello(.75f);
@@ -26,7 +26,7 @@ namespace Chatarra
     {
         static readonly string[] Nombres = { "buitre", "cazador", "triciclo", "torreta", "lavadora", "cabeza_gusano" };
         static readonly float[] Vida = { 30, 60, 50, 90, 22, 160 };
-        static readonly float[] Escala = { 1.7f, 1.5f, 1.7f, 1.7f, 1.6f, 1.35f };
+        static readonly float[] Escala = { 2.3f, 2.0f, 2.1f, 2.0f, 1.8f, 1.6f };
         public readonly List<Enemigo> todos = new List<Enemigo>(); readonly Transform padre;
         readonly Dictionary<int, int> faltan = new Dictionary<int, int>(); int sigGrupo = 1;
         readonly List<Modelo> cuerpo = new List<Modelo>();
@@ -35,7 +35,7 @@ namespace Chatarra
         readonly BalaE[] bs = new BalaE[40];
         public int derribados, balasVivas; public bool HayDetras; public float ladoDetras;
 
-        public Enemigos(Transform padre) { this.padre = padre; for (int i = 0; i < 11; i++) { var s = Modelo.Crear("segmento", padre, 1.25f - i * .06f); s.go.SetActive(false); cuerpo.Add(s); } }
+        public Enemigos(Transform padre) { this.padre = padre; for (int i = 0; i < 11; i++) { var s = Modelo.Crear("segmento", padre, 1.5f - i * .07f); s.go.SetActive(false); cuerpo.Add(s); } }
         public void Reiniciar()
         {
             foreach (var e in todos) e.Apagar(); foreach (var s in cuerpo) s.go.SetActive(false);
@@ -129,7 +129,7 @@ namespace Chatarra
             {
                 case Tipo.Buitre:
                     {
-                        float z = e.t < 13 ? Mathf.Lerp(250, 78 + e.off.z, 1 - Mathf.Exp(-e.t * .9f)) : e.p.z - dt * 75;
+                        float z = e.t < 13 ? Mathf.Lerp(250, 62 + e.off.z, 1 - Mathf.Exp(-e.t * .9f)) : e.p.z - dt * 75;
                         float x = e.v.x + Mathf.Sin(e.t * .62f + (e.paso == 1 ? e.off.z * .06f : 0)) * 13, y = e.v.y + Mathf.Sin(e.t * .9f + 1) * 4.5f; Vector3 o = e.off;
                         if (e.paso == 2) { float a = e.fase + e.t * 1.1f; o = new Vector3(Mathf.Cos(a) * 11, Mathf.Sin(a) * 8, 0); }
                         e.p = new Vector3(x + o.x, Mathf.Max(5, y + o.y), z); if (e.t >= 13) e.v.y += dt * 9;
@@ -147,7 +147,7 @@ namespace Chatarra
                     }
                     else
                     {
-                        float z = e.t < 11 ? Mathf.Lerp(e.p.z, 82, dt * 1.2f) : e.p.z + dt * 70;
+                        float z = e.t < 11 ? Mathf.Lerp(e.p.z, 64, dt * 1.2f) : e.p.z + dt * 70;
                         e.p = new Vector3(Mathf.Lerp(e.p.x, Mathf.Sin(e.t * 1.25f + e.fase) * 21, dt * 1.8f), Mathf.Lerp(e.p.y, 19 + Mathf.Cos(e.t * 1.7f) * 11, dt * 1.8f), z);
                         if (e.cad <= 0 && e.t < 11) { e.cad = e.paso++ % 4 == 3 ? 2.1f : .24f; Dispara(e.p + Vector3.back * 3, Guia(e.p, 74), 74, 7, 0, 2); }
                         if (e.t > 11 && e.p.z > 280) { e.Apagar(); return; }
@@ -211,7 +211,7 @@ namespace Chatarra
         {
             public Jefe j; public Transform g; public float vida; public int i;
             public Vector3 Pos { get { return g.position; } }
-            public float Radio { get { return 4.2f; } }
+            public float Radio { get { return 5.4f; } }
             public bool Vivo { get { return j.activo && vida > 0 && j.abierta > .6f; } }
             public void Recibir(float d, Vector3 p) { if (!Vivo) return; vida -= d; j.flash = .08f; j.m.Destello(.35f); Sonidos.En("clic", p, .6f, .6f); if (vida <= 0) j.Rota(this); }
         }
@@ -219,7 +219,7 @@ namespace Chatarra
         public bool activo; public float abierta; float flash, t, modoT, cad, muerte; int modo, ronda; public Vector3 p; readonly Modelo m; readonly List<Muela> mu = new List<Muela>(); float giro;
         public Jefe(Transform padre)
         {
-            m = Modelo.Crear("cosechadora", padre, 1.5f); for (int i = 1; i <= 3; i++) mu.Add(new Muela { j = this, g = m.G("muela" + i), i = i }); m.go.SetActive(false);
+            m = Modelo.Crear("cosechadora", padre, 2.1f); for (int i = 1; i <= 3; i++) mu.Add(new Muela { j = this, g = m.G("muela" + i), i = i }); m.go.SetActive(false);
         }
         public IEnumerable<Blanco> Blancos() { foreach (var x in mu) yield return x; }
         public float Vida { get { float s = 0; foreach (var x in mu) s += Mathf.Max(0, x.vida); return s / (VidaMuela * 3); } }
@@ -228,7 +228,7 @@ namespace Chatarra
         public void Reiniciar() { activo = false; muerte = 0; m.go.SetActive(false); m.Destello(0); foreach (var x in mu) { x.vida = VidaMuela; x.g.gameObject.SetActive(true); } }
         public void Entrar()
         {
-            Reiniciar(); activo = true; p = new Vector3(0, -26, 190); t = modoT = cad = abierta = 0; modo = 0; ronda = 0; m.go.SetActive(true);
+            Reiniciar(); activo = true; p = new Vector3(0, -38, 190); t = modoT = cad = abierta = 0; modo = 0; ronda = 0; m.go.SetActive(true);
             Sonidos.Toca("temblor", 1, .7f); Vibrar.Ms(700, 120); Juego.I.ui.Titulo("LA COSECHADORA", "Dispara a las muelas cuando abra la boca");
         }
         void Rota(Muela x)
@@ -243,13 +243,13 @@ namespace Chatarra
             if (muerte > 0) { Morir(dt); return; }
             if (!activo) return;
             t += dt; modoT += dt; cad -= dt; giro += dt * (modo == 1 ? 420 : 120); var en = Juego.I.enemigos;
-            float zMeta = modo == 1 ? 74 : modo == 2 ? 92 : 108; p.z = Mathf.Lerp(p.z, zMeta, dt * 1.1f);
-            p.x = Mathf.Lerp(p.x, Mathf.Sin(t * .55f) * 15, dt); p.y = Mathf.Lerp(p.y, 13 + Mathf.Sin(t * .8f) * 4, dt * 1.2f);
+            float zMeta = modo == 1 ? 82 : modo == 2 ? 98 : 112; p.z = Mathf.Lerp(p.z, zMeta, dt * 1.1f);
+            p.x = Mathf.Lerp(p.x, Mathf.Sin(t * .55f) * 15, dt); p.y = Mathf.Lerp(p.y, 12 + Mathf.Sin(t * .8f) * 4, dt * 1.2f);
             abierta = Mathf.MoveTowards(abierta, modo > 0 ? 1 : 0, dt * 1.9f);
             if (t < 4.5f) modoT = 0;
             else if (modo == 0)
             {
-                if (cad <= 0) { ronda++; cad = ronda % 5 == 0 ? 1.1f : .26f; float s = ronda % 2 == 0 ? 1 : -1; en.Dispara(p + new Vector3(s * 21, 7, -3), n.pos + (Vector3)n.vel * .6f, 66, 8, 0, 4.5f); }
+                if (cad <= 0) { ronda++; cad = ronda % 5 == 0 ? 1.1f : .26f; float s = ronda % 2 == 0 ? 1 : -1; en.Dispara(p + new Vector3(s * 29, 10, -3), n.pos + (Vector3)n.vel * .6f, 66, 8, 0, 4.5f); }
                 if (modoT > 4.2f) { modo = Random.value < .5f && Muelas < 3 || ronda > 14 && Muelas == 3 ? 2 : 1; modoT = 0; cad = 1.2f; ronda = modo == 2 ? 0 : 20; Sonidos.En("alerta", p, 1, .7f); Juego.I.ui.Aviso(modo == 1 ? "¡ASPIRA! DISPARA A LAS MUELAS" : "¡ESCUPE LAVADORAS!"); }
             }
             else
