@@ -80,7 +80,7 @@ public static class Prueba
             Galas(); j.Ir(Estado.Portada); j.Despegar(); j.entrada.piloto = (e, dt) => { e.eje = new Vector2(Mathf.Sin(j.tiempo * .5f) * .4f, 0); e.gas = .6f; };
             for (int a = 0; a < Armas.D.Length; a++) { for (int i = 0; i < 60 * 5; i++) j.Tick(1 / 60f); j.nave.casco = 100; if (a < 2) { if (a == 1) j.armas.Cambiar(); } else j.armas.Recoger(a); for (int i = 0; i < 34; i++) j.Tick(1 / 60f); Foto("mira_" + (a + 1)); }
             // el mismo camino que usa el teléfono: mundo a resolución reducida → cámara final → pantalla
-            Pantalla.fijoU = 2; var cal = new Calidad(j.transform, j.cam); cal.Aplicar(); var chica = j.cam.targetTexture; Di("calidad: " + chica.width + "x" + chica.height); j.ui.canvas.enabled = false; Medir("mundo_a_" + chica.height + "p"); cal.Final.targetTexture = rt; cal.Final.aspect = W / (float)H; cal.Tick(.016f, false); cal.Final.Render(); Guardar("resolucion_telefono"); cal.Final.targetTexture = null;
+            Pantalla.fijoU = 2; var cal = new Calidad(j.transform, j.cam); cal.Aplicar(); var chica = j.cam.targetTexture; Di("calidad: " + chica.width + "x" + chica.height); j.ui.canvas.enabled = false; cal.Final.targetTexture = rt; cal.Final.aspect = W / (float)H; cal.Tick(.016f, false); cal.Final.Render(); Guardar("resolucion_telefono"); cal.Final.targetTexture = null;
         }
         catch (System.Exception e) { Di("FALLO " + e); }
         finally { Application.logMessageReceived -= oye; log.Close(); Pantalla.fijoW = Pantalla.fijoH = 0; Pantalla.fijoU = 0; if (j != null) j.cam.targetTexture = null; }
@@ -94,7 +94,7 @@ public static class Prueba
     }
     static void Foto(string n)
     {
-        Canvas.ForceUpdateCanvases(); j.cam.Render(); Guardar(n);
+        var cr = System.Diagnostics.Stopwatch.StartNew(); Canvas.ForceUpdateCanvases(); j.cam.Render(); Guardar(n); if (cr.ElapsedMilliseconds > 3000) Di("foto lenta " + n + ": " + cr.ElapsedMilliseconds + " ms");
     }
     static void Guardar(string n)
     {
@@ -120,7 +120,7 @@ public static class Prueba
         while (j.estado == Estado.Volando && j.tiempo < 420)
         {
             j.Tick(1 / 60f); balas = Mathf.Max(balas, j.enemigos.balasVivas); if (j.jefe.activo) tj += 1 / 60f;
-            if (v == 0 && k < t.Length && j.tiempo >= t[k]) { Foto((mundo == 0 ? "valle_" : "mar_") + Mathf.RoundToInt(t[k])); if (k % 3 == 1) Medir((mundo == 0 ? "valle_" : "mar_") + Mathf.RoundToInt(t[k])); k++; } if (j.tiempo > tProximo) { tProximo += 30; Di("  t=" + (int)j.tiempo + " casco " + (int)j.nave.casco + " golpes " + j.nave.golpes + " derribados " + j.enemigos.derribados + " jefe " + j.jefe.Vida.ToString("0.00") + " vel " + (int)j.nave.velocidad); }
+            if (v == 0 && k < t.Length && j.tiempo >= t[k]) { Foto((mundo == 0 ? "valle_" : "mar_") + Mathf.RoundToInt(t[k])); k++; } if (j.tiempo > tProximo) { tProximo += 10; Di("  t=" + (int)j.tiempo + " real " + reloj.ElapsedMilliseconds / 1000 + " s" + " casco " + (int)j.nave.casco + " golpes " + j.nave.golpes + " derribados " + j.enemigos.derribados + " jefe " + j.jefe.Vida.ToString("0.00") + " vel " + (int)j.nave.velocidad); }
             if (v == 0 && j.jefe.Muriendo && k < 100) { k = 100; for (int i = 0; i < 205; i++) j.Tick(1 / 60f); Foto("remate_" + mundo); }
         }
         Di("mundo " + (mundo + 1) + " piloto " + v + (j.gano ? " GANA" : " pierde") + " en " + (int)j.tiempo + " s · casco " + (int)j.nave.casco + " · golpes " + j.nave.golpes + " · derribados " + j.enemigos.derribados + " · formaciones " + j.formaciones + " · respetadas " + j.respetadas + " · tuercas " + j.tuercas + " · xp " + j.xpVuelo + " · balas máx " + balas + " · jefe " + (int)tj + " s · simulado en " + reloj.ElapsedMilliseconds / 1000 + " s reales");
