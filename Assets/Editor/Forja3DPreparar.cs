@@ -74,7 +74,7 @@ public static class Prueba
         {
             Pantalla.fijoW = W; Pantalla.fijoH = H; Pantalla.fijoU = 2; rt = new RenderTexture(W, H, 24) { antiAliasing = 4 };
             j = Object.FindFirstObjectByType<Juego>(); j.cam.targetTexture = rt; j.cam.aspect = W / (float)H; Random.InitState(7);
-            j.Arrancar(); j.ui.canvas.renderMode = RenderMode.ScreenSpaceCamera; j.ui.canvas.worldCamera = j.cam; j.ui.canvas.planeDistance = .1f;
+            var ca = System.Diagnostics.Stopwatch.StartNew(); j.Arrancar(); Di("COSTO arranque: " + ca.ElapsedMilliseconds + " ms"); j.ui.canvas.renderMode = RenderMode.ScreenSpaceCamera; j.ui.canvas.worldCamera = j.cam; j.ui.canvas.planeDistance = .1f;
             for (int i = 0; i < 90; i++) j.Tick(1 / 60f); Foto("portada"); j.Ir(Estado.Listo); j.Tick(1 / 60f); Foto("listo"); j.Ir(Estado.Portada); j.Ir(Estado.Ajustes); j.Tick(.02f); Foto("ajustes"); j.Ir(Estado.Portada); Taller();
             for (int v = 0; v < 6; v++) Mision(v % 3, v / 3);
             Galas(); j.Ir(Estado.Portada); j.Despegar(); j.entrada.piloto = (e, dt) => { e.eje = new Vector2(Mathf.Sin(j.tiempo * .5f) * .4f, 0); e.gas = .6f; };
@@ -82,6 +82,13 @@ public static class Prueba
         }
         catch (System.Exception e) { Di("FALLO " + e); }
         finally { Application.logMessageReceived -= oye; log.Close(); Pantalla.fijoW = Pantalla.fijoH = 0; Pantalla.fijoU = 0; if (j != null) j.cam.targetTexture = null; }
+    }
+    /// <summary>Costo de dibujar la escena actual en el servidor (sin GPU): sirve para comparar versiones, no para predecir FPS.</summary>
+    static void Medir(string n)
+    {
+        long tri = 0; int dib = 0; var pl = GeometryUtility.CalculateFrustumPlanes(j.cam); foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) { if (!r.enabled || !r.gameObject.activeInHierarchy || !GeometryUtility.TestPlanesAABB(pl, r.bounds)) continue; var m = r.GetComponent<MeshFilter>().sharedMesh; if (m == null) continue; dib++; tri += m.GetIndexCount(0) / 3; }
+        var t = new Texture2D(1, 1, TextureFormat.RGB24, false); System.Action pinta = () => { j.cam.Render(); RenderTexture.active = j.cam.targetTexture; t.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); RenderTexture.active = null; }; pinta();
+        var c = System.Diagnostics.Stopwatch.StartNew(); for (int i = 0; i < 6; i++) pinta(); Di("COSTO " + n + ": " + (c.Elapsed.TotalMilliseconds / 6).ToString("0") + " ms · " + dib + " objetos · " + tri / 1000 + " mil triángulos"); Object.DestroyImmediate(t);
     }
     static void Foto(string n)
     {
@@ -107,7 +114,7 @@ public static class Prueba
         while (j.estado == Estado.Volando && j.tiempo < 420)
         {
             j.Tick(1 / 60f); balas = Mathf.Max(balas, j.enemigos.balasVivas); if (j.jefe.activo) tj += 1 / 60f;
-            if (v == 0 && k < t.Length && j.tiempo >= t[k]) { Foto((mundo == 0 ? "valle_" : "mar_") + Mathf.RoundToInt(t[k])); k++; } if (j.tiempo > tProximo) { tProximo += 30; Di("  t=" + (int)j.tiempo + " casco " + (int)j.nave.casco + " golpes " + j.nave.golpes + " derribados " + j.enemigos.derribados + " jefe " + j.jefe.Vida.ToString("0.00") + " vel " + (int)j.nave.velocidad); }
+            if (v == 0 && k < t.Length && j.tiempo >= t[k]) { Foto((mundo == 0 ? "valle_" : "mar_") + Mathf.RoundToInt(t[k])); if (k % 3 == 1) Medir((mundo == 0 ? "valle_" : "mar_") + Mathf.RoundToInt(t[k])); k++; } if (j.tiempo > tProximo) { tProximo += 30; Di("  t=" + (int)j.tiempo + " casco " + (int)j.nave.casco + " golpes " + j.nave.golpes + " derribados " + j.enemigos.derribados + " jefe " + j.jefe.Vida.ToString("0.00") + " vel " + (int)j.nave.velocidad); }
             if (v == 0 && j.jefe.Muriendo && k < 100) { k = 100; for (int i = 0; i < 205; i++) j.Tick(1 / 60f); Foto("remate_" + mundo); }
         }
         Di("mundo " + (mundo + 1) + " piloto " + v + (j.gano ? " GANA" : " pierde") + " en " + (int)j.tiempo + " s · casco " + (int)j.nave.casco + " · golpes " + j.nave.golpes + " · derribados " + j.enemigos.derribados + " · formaciones " + j.formaciones + " · respetadas " + j.respetadas + " · tuercas " + j.tuercas + " · xp " + j.xpVuelo + " · balas máx " + balas + " · jefe " + (int)tj + " s · simulado en " + reloj.ElapsedMilliseconds / 1000 + " s reales");
