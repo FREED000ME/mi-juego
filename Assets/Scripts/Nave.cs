@@ -45,7 +45,7 @@ namespace Chatarra
             tosT -= dt * (1 + zM * 2); if (tosT <= 0) { tosT = Random.Range(9f, 16f); Toser(false); }
 
             // ---- mover
-            float lat = 27 * (1 + .07f * Garaje.mejora[1]) * Pena(zI * .12f + zD * .12f);
+            float lat = 27 * (Juego.I.mision == 2 ? 1.15f : 1) * (1 + .07f * Garaje.mejora[1]) * Pena(zI * .12f + zD * .12f);
             Vector2 e = trompo > 0 ? new Vector2(Mathf.Sin(tiempo * 11), Mathf.Cos(tiempo * 9)) * .5f : en.eje;
             Vector2 quiero;
             if (Juego.I.op.modo == ModoVuelo.Directo && en.piloto == null && en.haySensor)

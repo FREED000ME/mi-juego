@@ -22,9 +22,10 @@ namespace Chatarra
             new DatoArma { nombre = "AVISPAS", sonido = "avispa", color = new Color(1f, .35f, .78f), daño = 19, cadencia = 2.6f, vel = 95, calor = .05f, cono = 20, alcance = 230, perdigones = 1 },
             new DatoArma { nombre = "BOBINA", sonido = "bobina", color = new Color(.55f, .66f, 1f), daño = 13, cadencia = 4f, vel = 0, calor = .045f, cono = 13, alcance = 130, perdigones = 1 },
             new DatoArma { nombre = "ARPÓN DE GRÚA", sonido = "arpon", color = new Color(1f, .93f, .25f), daño = 36, cadencia = 1.5f, vel = 210, calor = .07f, cono = 7.5f, alcance = 200, perdigones = 1 },
+            new DatoArma { nombre = "ESCUPE SEMILLAS", sonido = "semilla", color = new Color(.62f, .95f, .22f), daño = 15, cadencia = 3.4f, vel = 150, calor = .05f, cono = 12, alcance = 210, perdigones = 1 },
         };
 
-        struct Bala { public Vector3 p, v; public int arma; public float t, daño; public Blanco obj, ultimo; public bool especial, izq; }
+        struct Bala { public Vector3 p, v; public int arma; public float t, daño; public Blanco obj, ultimo; public bool especial, izq; public int rebotes; }
         struct Rayo { public Vector3 a, b; public float t; }
         readonly Bala[] bs = new Bala[140]; readonly List<Rayo> rayos = new List<Rayo>();
 
@@ -116,24 +117,30 @@ namespace Chatarra
             for (int i = 0; i < bs.Length; i++)
             {
                 if (bs[i].t <= 0) continue; var b = bs[i]; b.t -= dt; var col = D[b.arma].color;
-                if (b.arma == 3 && !b.especial && b.obj != null && b.obj.Vivo)
+                if ((b.arma == 3 || b.arma == 6 && b.rebotes > 0) && !b.especial && b.obj != null && b.obj.Vivo)
                 {
-                    float v = Mathf.Min(170, b.v.magnitude + 130 * dt); b.v = Vector3.RotateTowards(b.v.normalized, (b.obj.Pos - b.p).normalized, 5.5f * dt, 0) * v;
-                    if (Random.value < dt * 40) Efectos.Humo(b.p, Vector3.zero, .25f, new Color(1, .8f, .9f, .35f), .5f);
+                    float v = Mathf.Min(170, b.v.magnitude + 130 * dt); b.v = Vector3.RotateTowards(b.v.normalized, (b.obj.Pos - b.p).normalized, (b.arma == 6 ? 9 : 5.5f) * dt, 0) * v;
+                    if (b.arma == 3 && Random.value < dt * 40) Efectos.Humo(b.p, Vector3.zero, .25f, new Color(1, .8f, .9f, .35f), .5f);
                 }
                 Vector3 q = b.p + b.v * dt; bool fin = false;
                 foreach (var o in Juego.I.Blancos())
                 {
                     if (!o.Vivo || o == b.ultimo) continue; float r = o.Radio + (b.especial ? 3 : .35f);
                     if (Distancia(o.Pos, b.p, q) > r) continue;
-                    o.Recibir(b.daño, q); Efectos.Chispas(q, b.especial ? 20 : 3, col, 9); if (b.especial) Efectos.Explosion(q, 4, col); if (b.arma == 5 && !b.especial) b.ultimo = o; else fin = true; break;
+                    o.Recibir(b.daño, q); Efectos.Chispas(q, b.especial ? 20 : 3, col, 9); if (b.especial) Efectos.Explosion(q, 4, col); if (b.arma == 5 && !b.especial) b.ultimo = o;
+                    else if (b.arma == 6 && !b.especial && b.rebotes < 3)
+                    {   // la semilla rebota al enemigo vivo más cercano
+                        Blanco sig = null; float mj = 55; foreach (var x in Juego.I.Blancos()) { if (!x.Vivo || x == o || (x is Enemigo cr && cr.Criatura)) continue; float dd = (x.Pos - q).magnitude; if (dd < mj) { mj = dd; sig = x; } }
+                        if (sig == null) fin = true; else { b.v = (sig.Pos - q).normalized * 165; b.obj = sig; b.ultimo = o; b.rebotes++; b.daño *= .85f; b.t = 1.2f; Sonidos.En("semilla", q, .5f, 1.3f + .15f * b.rebotes); Efectos.Chispas(q, 6, new Color(.55f, .4f, .2f), 6); }
+                    }
+                    else fin = true; break;
                 }
                 if (!fin && Juego.I.capsulas.Tiro(b.p, q, b.arma == 5 && !b.especial)) fin = true;
                 if (!fin && q.y < .2f) { if (Juego.I.mapa.EsMar) Efectos.Espuma(q, Vector3.up * 8, 1); else Efectos.Polvo(q, .8f, 2); fin = true; }
                 b.p = q; if (fin) b.t = 0; bs[i] = b; if (fin) continue;
                 Vector3 dir = b.v.normalized;
                 if (b.especial) { Efectos.Punto(b.p, 2.6f, new Color(1, .55f, .2f)); Efectos.Punto(b.p, 1.1f, Color.white); Efectos.Humo(b.p, Vector3.zero, 1, new Color(.12f, .1f, .1f, .5f), .8f); }
-                else { if (b.arma == 5) { Vector3 bo = Boca(Juego.I.nave, b.izq); Efectos.Trazo(bo, b.p, .035f, new Color(.9f, .85f, .6f, .8f)); } float l = b.arma == 1 ? 1.6f : b.arma == 2 ? 7 : 3.2f; Efectos.Trazo(b.p - dir * l, b.p, b.arma == 3 ? .34f : .20f, col); Efectos.Trazo(b.p - dir * l * .5f, b.p, .08f, Color.white); }
+                else { if (b.arma == 5) { Vector3 bo = Boca(Juego.I.nave, b.izq); Efectos.Trazo(bo, b.p, .035f, new Color(.9f, .85f, .6f, .8f)); } float l = b.arma == 1 ? 1.6f : b.arma == 2 ? 7 : 3.2f; if (b.arma == 6) { Efectos.Punto(b.p, .42f, new Color(.55f, .38f, .18f, 1)); if (Random.value < .3f) Efectos.Humo(b.p, Vector3.zero, .3f, new Color(.6f, .95f, .3f, .3f), .5f); } Efectos.Trazo(b.p - dir * l, b.p, b.arma == 3 ? .34f : .20f, col); Efectos.Trazo(b.p - dir * l * .5f, b.p, .08f, Color.white); }
             }
             for (int i = rayos.Count - 1; i >= 0; i--)
             {

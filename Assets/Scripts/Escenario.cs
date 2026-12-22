@@ -75,9 +75,11 @@ namespace Chatarra
             }
             if (casaZ < -60) { casa.go.SetActive(false); foreach (var g in gallinas) g.go.SetActive(false); } else foreach (var g in gallinas) g.go.SetActive(true);
         }
+        protected float paso;
+        protected virtual void Extra(Nave n, float dt) { }
         public void Tick(Nave n, float dt)
         {
-            Mover(n.velocidad * dt);
+            paso = dt; Mover(n.velocidad * dt); Extra(n, dt);
             foreach (var t in ts)
             {
                 if (t.z < -L - 20) { t.z += L * N; t.tr.localPosition = new Vector3(0, 0, t.z); Armar(t, false); }
@@ -86,6 +88,8 @@ namespace Chatarra
             }
         }
         /// <summary>Distancia al próximo obstáculo en la ruta (para el piloto automático).</summary>
-        public Vector2? Estorbo(Nave n) { foreach (var t in ts) foreach (var o in t.obst) { float z = o.y + t.z; if (z > 0 && z < 75 && Mathf.Abs(o.x - n.pos.x) < o.z + 3) return new Vector2(o.x, z); } return null; }
+        public Vector2? Estorbo(Nave n) { foreach (var t in ts) foreach (var o in t.obst) { float z = o.y + t.z; if (o.z < 27 && z > 0 && z < 75 && Mathf.Abs(o.x - n.pos.x) < o.z + 3) return new Vector2(o.x, z); } return null; }
+        /// <summary>Altura segura para pasar la próxima rama o la cera que cruza todo el camino (para el piloto automático).</summary>
+        public float? Paso(Nave n) { foreach (var t in ts) foreach (var o in t.obst) { float z = o.y + t.z; if (o.z >= 27 && z > -2 && z < 70) return o.w > 0 ? o.w + 4 : -o.w - 4; } return null; }
     }
 }

@@ -27,6 +27,7 @@ namespace Chatarra
     public class Enemigos
     {
         static readonly string[] Nombres = { "buitre", "cazador", "triciclo", "torreta", "lavadora", "cabeza_gusano", "lancha", "mina", "manta" };
+        static readonly string[] NombresSelva = { "dron_fumigacion", "avispon_dominio", "talador", "flor_escupe", "barril_veneno", "cabeza_gusano", "dron_fumigacion", "globo_vigilancia", "polilla_luna" };
         static readonly string[] NombresMar = { "gaviota_chapa", "hidroavion", "lancha", "boya_torreta", "lavadora", "cabeza_gusano", "lancha", "mina", "manta" };
         static readonly float[] Vida = { 30, 60, 50, 90, 22, 160, 55, 16, 140 };
         static readonly float[] Escala = { 2.3f, 2.0f, 2.1f, 2.0f, 1.8f, 1.6f, 2.0f, 1.7f, 1.9f };
@@ -49,9 +50,9 @@ namespace Chatarra
 
         Enemigo Nuevo(Tipo t, Vector3 p)
         {
-            string mod = Juego.I.mision == 1 ? NombresMar[(int)t] : Nombres[(int)t]; Enemigo e = todos.Find(x => !x.vivo && x.tipo == t && x.mod == mod);
+            string mod = Juego.I.mision == 2 ? NombresSelva[(int)t] : Juego.I.mision == 1 ? NombresMar[(int)t] : Nombres[(int)t]; Enemigo e = todos.Find(x => !x.vivo && x.tipo == t && x.mod == mod);
             if (e == null) { e = new Enemigo { tipo = t, mod = mod, m = Modelo.Crear(mod, padre, Escala[(int)t]) }; todos.Add(e); }
-            e.p = p; e.v = e.off = Vector3.zero; e.vida = Vida[(int)t] * (Juego.I.mision == 1 ? 1.25f : 1); e.t = 0; e.fase = Random.value * 6; e.cad = Random.Range(1.5f, 3.5f); e.grupo = 0; e.paso = 0; e.vivo = true; e.molesto = false;
+            e.p = p; e.v = e.off = Vector3.zero; e.vida = Vida[(int)t] * (Juego.I.mision == 2 ? 1.45f : Juego.I.mision == 1 ? 1.25f : 1); e.t = 0; e.fase = Random.value * 6; e.cad = Random.Range(1.5f, 3.5f); e.grupo = 0; e.paso = 0; e.vivo = true; e.molesto = false;
             e.m.Destello(0); e.m.go.SetActive(true); e.m.tr.position = p; e.m.tr.rotation = Quaternion.identity; return e;
         }
         // ---------------------------------------------------------------- oleadas
@@ -82,7 +83,7 @@ namespace Chatarra
             mantasTranquilas = true; mantaT = 0; roces = 0; for (int i = 0; i < 3; i++) { var e = Nuevo(Tipo.Manta, Juego.I.nave.pos + new Vector3((i - 1) * 16, 13 + (i == 1 ? 5 : 0), -30 - i * 6)); e.off = new Vector3((i - 1) * 22, i == 1 ? 19 : 14, i == 1 ? 44 : 34); e.fase = i * 1.4f; }
             Juego.I.ui.Radio("CAFETERA", "Mantas volantes en migración. Si no disparas, nos cubren.", true); Sonidos.Toca("nana", .5f, .5f);
         }
-        public void Molestar() { if (!mantasTranquilas) return; if (++roces < 4) { if (roces == 1) Juego.I.ui.Aviso("¡CUIDADO CON LAS MANTAS!"); return; } mantasTranquilas = false; Juego.I.nave.cubierto = false; Juego.I.ui.Radio("CAFETERA", "Les disparaste. Se van. Yo también me iría.", true); foreach (var e in todos) if (e.vivo && e.tipo == Tipo.Manta) e.paso = 1; }
+        public void Molestar() { if (!mantasTranquilas) return; if (++roces < 4) { if (roces == 1) Juego.I.ui.Aviso(Juego.I.mision == 2 ? "¡CUIDADO CON LAS POLILLAS!" : "¡CUIDADO CON LAS MANTAS!"); return; } mantasTranquilas = false; Juego.I.nave.cubierto = false; Juego.I.ui.Radio("CAFETERA", "Les disparaste. Se van. Yo también me iría.", true); foreach (var e in todos) if (e.vivo && e.tipo == Tipo.Manta) e.paso = 1; }
         public void Lavadora(Vector3 p, Vector3 v) { var e = Nuevo(Tipo.Lavadora, p); e.v = v; }
 
         public void Rizo()
@@ -376,7 +377,7 @@ namespace Chatarra
         void Coger(C c, Nave n)
         {
             Apagar(c); Sonidos.Toca("capsula", .9f); Vibrar.Ms(60, 120); Juego.I.ui.Destello(new[] { new Color(1, .5f, .3f), new Color(.4f, .7f, 1), new Color(.4f, 1, .6f) }[c.tipo]);
-            if (c.tipo == 0) { int a; do a = Random.Range(2, Juego.I.mision == 1 ? 6 : 5); while (a == Juego.I.armas.temporal); if (fija > 0) { a = fija; fija = 0; } Juego.I.armas.Recoger(a); }
+            if (c.tipo == 0) { int a; do a = Random.Range(2, Juego.I.mision == 2 ? 7 : Juego.I.mision == 1 ? 6 : 5); while (a == Juego.I.armas.temporal); if (fija > 0) { a = fija; fija = 0; } Juego.I.armas.Recoger(a); }
             else if (c.tipo == 1) { n.escudo = 3; n.pulsos = Mathf.Min(3, n.pulsos + 1); Juego.I.ui.Aviso("ESCUDO LLENO  +1 PULSO"); }
             else n.Reparar(25);
         }
