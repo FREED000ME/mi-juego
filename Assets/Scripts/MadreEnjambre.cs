@@ -66,11 +66,11 @@ namespace Chatarra
             Vector3 boca = m.tr.TransformPoint(new Vector3(0, -2, -10));
             if (fase == 0)
             {
-                p.z = Mathf.Lerp(p.z, 100, dt * .7f); p.x = Mathf.Sin(t * .42f) * 15; p.y = Mathf.Lerp(p.y, 20 + Mathf.Sin(t * .9f) * 5, dt * 1.2f); listo = p.z < 160;
+                p.z = Mathf.Lerp(p.z, 100, dt * .7f); p.x = Mathf.Sin(t * .42f) * 15; p.y = Mathf.Lerp(p.y, 15 + Mathf.Sin(t * .9f) * 4, dt * 1.2f); listo = p.z < 160;
                 if (listo && cad <= 0)
                 {
                     ronda++;
-                    if (ronda % 7 == 0) { en.Formacion(3, Random.Range(-10f, 10f), 17, 2); Sonidos.En("avispa", boca, 1, .6f); cad = 2.2f; }
+                    if (ronda % 9 == 0 && en.Vivos < 3) { en.Formacion(3, Random.Range(-10f, 10f), 17, 2); Sonidos.En("avispa", boca, 1, .6f); cad = 2.2f; }
                     else if (ronda % 3 == 0) { for (int k = -2; k <= 2; k++) en.Dispara(boca, n.pos + (Vector3)n.vel * .5f + new Vector3(k * 6, Mathf.Abs(k) * -2, 0), 52, 8, 0, .6f); Sonidos.En("olla", boca, .8f, 1.3f); cad = 1.4f; }
                     else { en.Dispara(boca, n.pos + (Vector3)n.vel * .6f, 70, 8, 0, 2); cad = .35f + .12f * Quedan(0); }
                 }
@@ -79,7 +79,7 @@ namespace Chatarra
             {
                 // sin antenas se vuelve loca: embiste y suelta espirales
                 embestida += dt; float k = Mathf.Repeat(embestida, 8); float zMeta = k > 5.2f && k < 6.6f ? 48 : 96;
-                p.z = Mathf.Lerp(p.z, zMeta, dt * (zMeta < 60 ? 2.2f : 1)); p.x = Mathf.Lerp(p.x, k > 5 ? n.pos.x : Mathf.Sin(t * .6f) * 16, dt * 1.4f); p.y = Mathf.Lerp(p.y, k > 5 ? n.pos.y + 4 : 22, dt * 1.4f); listo = true;
+                p.z = Mathf.Lerp(p.z, zMeta, dt * (zMeta < 60 ? 2.2f : 1)); p.x = Mathf.Lerp(p.x, k > 5 ? n.pos.x : Mathf.Sin(t * .6f) * 16, dt * 1.4f); p.y = Mathf.Lerp(p.y, k > 5 ? n.pos.y + 4 : 17, dt * 1.4f); listo = true;
                 if (cad <= 0 && zMeta > 60) { ronda++; float g = ronda * .55f; for (int q = 0; q < 5; q++) { float a = g + q * Mathf.PI * 2 / 5; en.Dispara(boca, n.pos + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * 9, 56, 8, 0, .4f); } cad = .75f; if (ronda % 9 == 0) { en.Lavadora(boca, new Vector3(Random.Range(-8f, 8f), 6, -48)); } }
                 if (zMeta < 60 && Random.value < dt * 2) Sonidos.En("turbo", m.tr.position, .7f, 1.6f);
             }

@@ -32,7 +32,7 @@ namespace Chatarra
             for (int i = 0; i < N; i++)
             {
                 var t = new Tramo { tr = new GameObject("tramo" + i).transform }; t.tr.SetParent(go.transform, false); var g = new GameObject("suelo"); g.transform.SetParent(t.tr, false); g.AddComponent<MeshFilter>().sharedMesh = suelo; Juego.Pintar(g, Recursos.I.mundo);
-                Pieza(t, "arbol_selva", 6, 1); Pieza(t, "rama", 2, 1); Pieza(t, "cascada", 3, 1); Pieza(t, "pared_canon", 4, 1); Pieza(t, "panal_pared", 2, 1); Pieza(t, "panal_gota", 2, 1);
+                Pieza(t, "arbol_selva", 6, 1); Pieza(t, "rama", 1, 1); Pieza(t, "cascada", 3, 1); Pieza(t, "pared_canon", 4, 1); Pieza(t, "panal_pared", 2, 1); Pieza(t, "panal_gota", 1, 1);
                 Pieza(t, "ceiba", 1, 1); Pieza(t, "helecho", 8, 1.2f); Pieza(t, "flor_gigante", 4, 1); Pieza(t, "caracol_catedral", 1, 1); ts.Add(t);
             }
         }
@@ -51,13 +51,13 @@ namespace Chatarra
                     {
                         case "arbol_selva": x = s * (zona == 0 ? R(33, 46) : zona == 3 ? R(55, 110) : R(60, 120)); ver = zona != 2; break;
                         case "rama":
-                            ver = (zona == 0 || zona == 3) && !libre; x = 0; giro = 0; z = 55 + i * 95 + R(-10, 10);
-                            if (ver) { bool baja = (i + (int)(t.z / L)) % 2 == 0; y = baja ? 6 : 20; t.obst.Add(baja ? new Vector4(0, z, 40, 9.5f) : new Vector4(0, z, 40, -16.5f)); }
+                            ver = (zona == 0 || zona == 3) && !libre; x = 0; giro = 0; z = 100 + R(-35, 35);
+                            if (ver) { bool baja = az.Next(2) == 0; y = baja ? 6 : 20; t.obst.Add(baja ? new Vector4(0, z, 40, 9.5f) : new Vector4(0, z, 40, -16.5f)); }
                             break;
-                        case "cascada": ver = zona == 1 && !libre; giro = 0; x = i == 1 ? R(-6, 6) : (i == 0 ? -1 : 1) * R(14, 20); z = 35 + i * 60 + R(-8, 8); if (ver) t.obst.Add(new Vector4(x, z, 4, 80)); break;
+                        case "cascada": ver = zona == 1 && !libre; giro = 0; x = i == 1 ? R(-6, 6) : (i == 0 ? -1 : 1) * R(14, 20); z = 35 + i * 60 + R(-8, 8); if (ver) t.obst.Add(new Vector4(x, z, 3.4f, 80)); break;
                         case "pared_canon": s = i % 2 == 0 ? -1 : 1; ver = zona == 1; x = s * R(41, 45); z = 50 + (i / 2) * 100; giro = s < 0 ? 0 : 180; break;
                         case "panal_pared": s = i % 2 == 0 ? -1 : 1; ver = zona == 2; x = s * 31; z = 100; giro = s < 0 ? 0 : 180; break;
-                        case "panal_gota": ver = zona == 2 && !libre; x = 0; y = -1; giro = 0; z = 60 + i * 90 + R(-8, 8); if (ver) t.obst.Add(new Vector4(0, z, 40, -12)); break;
+                        case "panal_gota": ver = zona == 2 && !libre; x = 0; y = -1; giro = 0; z = 100 + R(-35, 35); if (ver) t.obst.Add(new Vector4(0, z, 40, -12)); break;
                         case "ceiba": ver = zona == 3; x = (t.tr.GetSiblingIndex() % 2 == 0 ? -1 : 1) * R(85, 110); giro = R(-30, 30) + (x < 0 ? 90 : -90); break;
                         case "helecho": x = s * R(27, 70); ver = zona != 2; y = H(x, z) - .3f; break;
                         case "flor_gigante": x = s * R(28, 60); ver = zona == 0 || zona == 3; y = H(x, z) - .3f; break;
