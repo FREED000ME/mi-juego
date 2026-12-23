@@ -82,7 +82,7 @@ namespace Chatarra
         public void Mantas()
         {
             mantasTranquilas = true; mantaT = 0; roces = 0; for (int i = 0; i < 3; i++) { var e = Nuevo(Tipo.Manta, Juego.I.nave.pos + new Vector3((i - 1) * 16, 13 + (i == 1 ? 5 : 0), -30 - i * 6)); e.off = new Vector3((i - 1) * 22, i == 1 ? 19 : 14, i == 1 ? 44 : 34); e.fase = i * 1.4f; }
-            Juego.I.ui.Radio("CAFETERA", "Mantas volantes en migración. Si no disparas, nos cubren.", true); Sonidos.Toca("nana", .5f, .5f);
+            if (Juego.I.mision < 2) Juego.I.ui.Radio("CAFETERA", "Mantas volantes en migración. Si no disparas, nos cubren.", true); Sonidos.Toca("nana", .5f, .5f);
         }
         public void Molestar() { if (!mantasTranquilas) return; if (++roces < 4) { if (roces == 1) Juego.I.ui.Aviso(Juego.I.mision >= 2 ? "¡CUIDADO CON LAS POLILLAS!" : "¡CUIDADO CON LAS MANTAS!"); return; } mantasTranquilas = false; Juego.I.nave.cubierto = false; Juego.I.ui.Radio("CAFETERA", "Les disparaste. Se van. Yo también me iría.", true); foreach (var e in todos) if (e.vivo && e.tipo == Tipo.Manta) e.paso = 1; }
         public void Lavadora(Vector3 p, Vector3 v) { var e = Nuevo(Tipo.Lavadora, p); e.v = v; }
