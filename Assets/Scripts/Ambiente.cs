@@ -64,6 +64,28 @@ namespace Chatarra
             niebla = C(.86f, .80f, .56f), nieblaSol = C(1, .90f, .58f), alto = C(.36f, .58f, .64f), nubeClara = C(1, .94f, .80f), nubeOscura = C(.66f, .62f, .48f), dens = .0044f, nubes = .8f, cumulos = .9f, estrellas = .15f, marHondo = C(.1f, .2f, .2f), marClaro = C(.2f, .4f, .4f)
         };
 
+        // Ciudad Plomo y Neón: noche con lluvia, metro ámbar, torre de cristal fría y el puente del peaje en magenta
+        public static readonly Ambiente CiudadNoche = new Ambiente
+        {
+            luzDir = V(.25f, .75f, .60f), discoDir = V(.35f, .45f, .82f), disco = C(.85f, .9f, 1, .6f), luz = C(.55f, .62f, .86f), ambCielo = C(.32f, .36f, .54f), ambSuelo = C(.22f, .16f, .30f),
+            niebla = C(.12f, .13f, .24f), nieblaSol = C(.32f, .22f, .40f), alto = C(.03f, .04f, .10f), nubeClara = C(.34f, .26f, .44f), nubeOscura = C(.07f, .08f, .14f), dens = .0062f, nubes = 1, cumulos = .6f, estrellas = .1f, luna = 1, marHondo = C(.1f, .2f, .2f), marClaro = C(.2f, .4f, .4f)
+        };
+        public static readonly Ambiente Metro = new Ambiente
+        {
+            luzDir = V(0, .9f, .3f), luz = C(.9f, .66f, .36f), ambCielo = C(.42f, .34f, .26f), ambSuelo = C(.20f, .14f, .10f), niebla = C(.09f, .07f, .05f), nieblaSol = C(.20f, .14f, .07f), alto = C(.04f, .03f, .02f),
+            nubeClara = C(.1f, .08f, .05f), nubeOscura = C(.04f, .03f, .02f), dens = .0085f, marHondo = C(.1f, .2f, .2f), marClaro = C(.2f, .4f, .4f)
+        };
+        public static readonly Ambiente Cristal = new Ambiente
+        {
+            luzDir = V(-.3f, .8f, .5f), luz = C(.92f, 1.0f, 1.05f), ambCielo = C(.62f, .74f, .80f), ambSuelo = C(.40f, .46f, .52f), niebla = C(.56f, .70f, .78f), nieblaSol = C(.80f, .92f, .98f), alto = C(.30f, .46f, .60f),
+            nubeClara = C(.85f, .95f, 1), nubeOscura = C(.5f, .6f, .7f), dens = .0055f, marHondo = C(.1f, .2f, .2f), marClaro = C(.2f, .4f, .4f)
+        };
+        public static readonly Ambiente Peaje = new Ambiente
+        {
+            luzDir = V(-.35f, .55f, .76f), discoDir = V(-.35f, .12f, .93f), disco = C(1, .5f, .7f, .7f), luz = C(.86f, .52f, .76f), ambCielo = C(.42f, .30f, .52f), ambSuelo = C(.24f, .14f, .26f),
+            niebla = C(.36f, .14f, .34f), nieblaSol = C(.95f, .40f, .55f), alto = C(.06f, .05f, .16f), nubeClara = C(.80f, .40f, .62f), nubeOscura = C(.18f, .10f, .24f), dens = .0052f, nubes = .9f, cumulos = .8f, estrellas = .35f, marHondo = C(.1f, .2f, .2f), marClaro = C(.2f, .4f, .4f)
+        };
+
         public static void Poner(Ambiente a, Ambiente b = null, float k = 0)
         {
             if (b == null) { b = a; k = 0; } Boveda.Mezclar(a, b, k); Valores(a, b, k);

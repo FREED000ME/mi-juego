@@ -75,6 +75,11 @@ namespace Chatarra
                 case 5: // Arpón: cable que baja y termina en gancho
                     d = Seg(p, new Vector2(0, .88f), new Vector2(0, -.10f), .05f); for (int i = 0; i < 9; i++) d = Mathf.Min(d, Seg(p, new Vector2(-.30f, -.10f) + Pol(i * -22.5f, .30f), new Vector2(-.30f, -.10f) + Pol((i + 1) * -22.5f, .30f), .05f));
                     d = Mathf.Min(d, Seg(p, new Vector2(-.60f, -.06f), new Vector2(-.42f, -.20f), .05f)); d = Mathf.Min(d, Seg(p, new Vector2(-.22f, .60f), new Vector2(.22f, .60f), .04f)); break;
+                case 7: // Misiles Cerrojo: corchetes de blanco con cuatro rombos en las esquinas
+                    d = 9; for (int i = 0; i < 4; i++) { Vector2 ee = new Vector2(i % 2 == 0 ? -1 : 1, i < 2 ? 1 : -1); Vector2 cq = ee * .52f;
+                        d = Mathf.Min(d, Seg(p, cq, cq - new Vector2(ee.x * .26f, 0), .045f)); d = Mathf.Min(d, Seg(p, cq, cq - new Vector2(0, ee.y * .26f), .045f));
+                        Vector2 rr = p - ee * .8f; d = Mathf.Min(d, (Mathf.Abs(rr.x) + Mathf.Abs(rr.y)) * .7f - .07f); }
+                    d = Mathf.Min(d, Mathf.Abs(p.magnitude - .16f) - .035f); break;
                 case 6: // Escupe Semillas: una semilla abierta con su brote y tres puntos que rebotan
                     { Vector2 q = new Vector2(p.x / .46f, (p.y + .08f) / .66f); d = Mathf.Abs(q.magnitude - 1) * .46f - .045f;
                       d = Mathf.Min(d, Seg(p, new Vector2(0, .58f), new Vector2(0, .86f), .04f)); d = Mathf.Min(d, Seg(p, new Vector2(0, .74f), new Vector2(-.22f, .88f), .045f)); d = Mathf.Min(d, Seg(p, new Vector2(0, .70f), new Vector2(.2f, .80f), .045f));
@@ -278,11 +283,11 @@ namespace Chatarra
             Bot(p, "LISTO", 0, -134, 220, Oxido, () => j.Ir(volver)); Pintar();
         }
         // ---------------------------------------------------------------- mapa de mundos
-        readonly Text[] textoMundo = new Text[3];
+        readonly Text[] textoMundo = new Text[4];
         void MenuMapa()
         {
-            var j = Juego.I; var p = Panel(Estado.Mapa, .55f); Rot(p, "¿A DÓNDE VOLAMOS?", 26, 146, 600, Crema); Color[] c = { new Color(.71f, .33f, .11f, .95f), new Color(.07f, .32f, .38f, .95f), new Color(.10f, .34f, .20f, .95f) };
-            for (int i = 0; i < 3; i++) { int k = i; textoMundo[i] = Bot(p, "", (i - 1) * 262, 14, 246, c[i], () => { j.mision = k; j.Ir(Estado.Listo); }, 200); textoMundo[i].fontSize = 16; textoMundo[i].lineSpacing = 1.2f; }
+            var j = Juego.I; var p = Panel(Estado.Mapa, .55f); Rot(p, "¿A DÓNDE VOLAMOS?", 26, 146, 600, Crema); Color[] c = { new Color(.71f, .33f, .11f, .95f), new Color(.07f, .32f, .38f, .95f), new Color(.10f, .34f, .20f, .95f), new Color(.30f, .10f, .36f, .95f) };
+            for (int i = 0; i < 4; i++) { int k = i; textoMundo[i] = Bot(p, "", (i - 1.5f) * 198, 14, 188, c[i], () => { j.mision = k; j.Ir(Estado.Listo); }, 200); textoMundo[i].fontSize = 14; textoMundo[i].lineSpacing = 1.2f; }
             Bot(p, "VOLVER", 0, -130, 200, new Color(.20f, .13f, .09f, .92f), () => j.Ir(Estado.Portada), 46);
         }
         // ---------------------------------------------------------------- taller
@@ -334,7 +339,7 @@ namespace Chatarra
             ajustes["vibra"].text = "Vibración: " + (o.vibrar ? "sí" : "NO"); ajustes["vel"].text = "Velocidad del juego: " + Mathf.RoundToInt(o.ritmo * 100) + " %"; ajustes["calidad"].text = "Calidad de imagen: " + Calidad.Nombres[o.calidad] + (Juego.I.calidad != null ? " (ahora " + Juego.I.calidad.Texto + ")" : "") + (o.calidad == 0 ? ", se ajusta sola para ir fluido" : ""); ajustes["casco"].text = "Números en pantalla: " + (o.casco ? "sí" : "NO");
         }
         void Ajustar(Estado desde) { volver = desde; Juego.I.Ir(Estado.Ajustes); }
-        public void Mostrar(Estado e) { foreach (var kv in paneles) kv.Value.SetActive(kv.Key == e); if (e == Estado.Mapa) { textoMundo[0].text = "1\nVALLE DEL ÓXIDO\n\nLa Tosferina\nAtardecer con nubes" + ((Garaje.ganadas & 1) == 1 ? "\n\n¡CUMPLIDA!" : ""); textoMundo[1].text = "2\nMAR DE GRÚAS\n\nGaviota Coja\nDe las galaxias al alba" + ((Garaje.ganadas & 2) == 2 ? "\n\n¡CUMPLIDA!" : ""); textoMundo[2].text = "3\nSELVA BOCANUBE\n\nColibrí de Lata\nNiebla, lluvia y esporas" + ((Garaje.ganadas & 4) == 4 ? "\n\n¡CUMPLIDA!" : ""); } hud.SetActive(e == Estado.Volando || e == Estado.Pausa); if (e == Estado.Portada) textoBanco.text = "Nivel " + Juego.I.nivel + "   ·   " + Garaje.xp + " XP   ·   " + Juego.I.banco + " tuercas" + (Juego.I.entrada.haySensor ? "" : "   ·   sin sensor: joystick táctil"); }
+        public void Mostrar(Estado e) { foreach (var kv in paneles) kv.Value.SetActive(kv.Key == e); if (e == Estado.Mapa) { textoMundo[0].text = "1\nVALLE DEL ÓXIDO\n\nLa Tosferina\nAtardecer con nubes" + ((Garaje.ganadas & 1) == 1 ? "\n\n¡CUMPLIDA!" : ""); textoMundo[1].text = "2\nMAR DE GRÚAS\n\nGaviota Coja\nDe las galaxias al alba" + ((Garaje.ganadas & 2) == 2 ? "\n\n¡CUMPLIDA!" : ""); textoMundo[2].text = "3\nSELVA BOCANUBE\n\nColibrí de Lata\nNiebla, lluvia y esporas" + ((Garaje.ganadas & 4) == 4 ? "\n\n¡CUMPLIDA!" : ""); textoMundo[3].text = "4\nCIUDAD PLOMO\nY NEÓN\n\nNavaja\nLluvia y anuncios" + ((Garaje.ganadas & 8) == 8 ? "\n\n¡CUMPLIDA!" : ""); } hud.SetActive(e == Estado.Volando || e == Estado.Pausa); if (e == Estado.Portada) textoBanco.text = "Nivel " + Juego.I.nivel + "   ·   " + Garaje.xp + " XP   ·   " + Juego.I.banco + " tuercas" + (Juego.I.entrada.haySensor ? "" : "   ·   sin sensor: joystick táctil"); }
         public void Final(string a, string b) { tituloFin.text = a; textoFin.text = b; }
     }
 }

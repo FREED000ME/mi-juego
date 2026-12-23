@@ -38,14 +38,14 @@ namespace Chatarra
             if (en.gas > .88f && turbo <= 0 && ahogo <= 0) forzado += dt; else forzado = Mathf.Max(0, forzado - dt * 1.6f);
             if (forzado > 4) { forzado = 0; Toser(true); }
             if (en.turbo && aliento >= 25 && ahogo <= 0 && turbo <= 0) { aliento -= 25; turbo = 1.5f + .2f * Garaje.mejora[0]; Sonidos.Toca("turbo", .9f); Vibrar.Ms(120, 110); }
-            float vMax = (26 + 40 * gas) * (1 + .06f * Garaje.mejora[0]) * Pena(zM * .15f) + (turbo > 0 ? 38 : 0);
+            float vMax = (26 + 40 * gas) * (1 + .06f * Garaje.mejora[0]) * Pena(zM * .15f) + (turbo > 0 ? (Juego.I.mision == 3 ? 52 : 38) : 0); if (Juego.I.mision == 3) vMax *= 1.12f;
             if (tiempo < 4) vMax *= Mathf.Clamp01(.25f + tiempo / 4);
             velocidad = Mathf.Lerp(velocidad, vMax, 1 - Mathf.Exp(-dt * 1.8f));
             aliento = Mathf.Min(100, aliento + 12 * (1 + .08f * Garaje.mejora[3]) * Pena(zM * .25f) * dt);
             tosT -= dt * (1 + zM * 2); if (tosT <= 0) { tosT = Random.Range(9f, 16f); Toser(false); }
 
             // ---- mover
-            float lat = 27 * (Juego.I.mision == 2 ? 1.15f : 1) * (1 + .07f * Garaje.mejora[1]) * Pena(zI * .12f + zD * .12f);
+            float lat = 27 * (Juego.I.mision == 2 ? 1.15f : Juego.I.mision == 3 ? 1.08f : 1) * (1 + .07f * Garaje.mejora[1]) * Pena(zI * .12f + zD * .12f);
             Vector2 e = trompo > 0 ? new Vector2(Mathf.Sin(tiempo * 11), Mathf.Cos(tiempo * 9)) * .5f : en.eje;
             Vector2 quiero;
             if (Juego.I.op.modo == ModoVuelo.Directo && en.piloto == null && en.haySensor)

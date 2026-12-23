@@ -23,6 +23,7 @@ namespace Chatarra
             new DatoArma { nombre = "BOBINA", sonido = "bobina", color = new Color(.55f, .66f, 1f), daño = 13, cadencia = 4f, vel = 0, calor = .045f, cono = 13, alcance = 130, perdigones = 1 },
             new DatoArma { nombre = "ARPÓN DE GRÚA", sonido = "arpon", color = new Color(1f, .93f, .25f), daño = 36, cadencia = 1.5f, vel = 210, calor = .07f, cono = 7.5f, alcance = 200, perdigones = 1 },
             new DatoArma { nombre = "ESCUPE SEMILLAS", sonido = "semilla", color = new Color(.62f, .95f, .22f), daño = 15, cadencia = 3.4f, vel = 150, calor = .05f, cono = 12, alcance = 210, perdigones = 1 },
+            new DatoArma { nombre = "MISILES CERROJO", sonido = "cerrojo", color = new Color(1f, .28f, .3f), daño = 16, cadencia = 1.6f, vel = 70, calor = .07f, cono = 26, alcance = 240, perdigones = 4 },
         };
 
         struct Bala { public Vector3 p, v; public int arma; public float t, daño; public Blanco obj, ultimo; public bool especial, izq; public int rebotes; }
@@ -86,6 +87,17 @@ namespace Chatarra
         static Vector3 Boca(Nave n, bool i) { return Juego.I.cabina.Punto(new Vector3(i ? -.47f : .47f, -.34f, 2.75f)); }
         void Poner(Bala b) { for (int i = 0; i < bs.Length; i++) if (bs[i].t <= 0) { bs[i] = b; return; } }
 
+        /// <summary>Misiles Cerrojo: cuatro misiles, cada uno a un blanco distinto (los más cercanos delante de ti).</summary>
+        void Cerrojo(Vector3 o, Vector3 dir, DatoArma d, float dm)
+        {
+            var bl = new List<Blanco>(); foreach (var x in Juego.I.Blancos()) { if (!x.Vivo || (x is Enemigo cr && cr.Criatura)) continue; Vector3 v = x.Pos - o; if (v.z > 8 && v.magnitude < d.alcance && Vector3.Angle(dir, v) < 40) bl.Add(x); }
+            bl.Sort((a, b) => (a.Pos - o).sqrMagnitude.CompareTo((b.Pos - o).sqrMagnitude)); if (bl.Count == 0 && objetivo != null) bl.Add(objetivo);
+            for (int i = 0; i < 4; i++)
+            {
+                var ob = bl.Count > 0 ? bl[i % bl.Count] : null; Vector3 abre = new Vector3(i % 2 == 0 ? -1 : 1, i < 2 ? .6f : -.6f, 0) * 22;
+                Poner(new Bala { p = o, v = dir * d.vel + abre, arma = 7, t = d.alcance / d.vel + .6f, daño = dm, obj = ob, izq = izq });
+            }
+        }
         void Disparar(DatoArma d, Nave n, Vector3 nariz)
         {
             izq = !izq; Vector3 o = Boca(n, izq); cad = 1 / d.cadencia;
@@ -94,6 +106,7 @@ namespace Chatarra
             Vector3 dir = (meta - o).normalized; float disp = (1 - n.Puntería) * 9 + (actual == 1 ? 4.5f : actual == 0 ? .5f : 0);
             float dm = d.daño * n.Puntería * (1 + .10f * Garaje.mejora[5]);
             if (actual == 4) Cadena(o, dm);
+            else if (actual == 7) Cerrojo(o, dir, d, dm);
             else for (int i = 0; i < d.perdigones; i++)
                 Poner(new Bala { p = o, v = Quaternion.Euler(Random.insideUnitSphere * disp) * dir * d.vel + (actual == 3 ? Random.insideUnitSphere * 26 : Vector3.zero), arma = actual, t = d.alcance / d.vel, daño = dm, obj = objetivo, izq = izq });
             calor += d.calor; Juego.I.cabina.Culatazo(izq);
@@ -117,10 +130,10 @@ namespace Chatarra
             for (int i = 0; i < bs.Length; i++)
             {
                 if (bs[i].t <= 0) continue; var b = bs[i]; b.t -= dt; var col = D[b.arma].color;
-                if ((b.arma == 3 || b.arma == 6 && b.rebotes > 0) && !b.especial && b.obj != null && b.obj.Vivo)
+                if ((b.arma == 3 || b.arma == 7 || b.arma == 6 && b.rebotes > 0) && !b.especial && b.obj != null && b.obj.Vivo)
                 {
-                    float v = Mathf.Min(170, b.v.magnitude + 130 * dt); b.v = Vector3.RotateTowards(b.v.normalized, (b.obj.Pos - b.p).normalized, (b.arma == 6 ? 9 : 5.5f) * dt, 0) * v;
-                    if (b.arma == 3 && Random.value < dt * 40) Efectos.Humo(b.p, Vector3.zero, .25f, new Color(1, .8f, .9f, .35f), .5f);
+                    float v = Mathf.Min(170, b.v.magnitude + 130 * dt); b.v = Vector3.RotateTowards(b.v.normalized, (b.obj.Pos - b.p).normalized, (b.arma == 6 ? 9 : b.arma == 7 ? 7 : 5.5f) * dt, 0) * v;
+                    if ((b.arma == 3 || b.arma == 7) && Random.value < dt * 40) Efectos.Humo(b.p, Vector3.zero, .25f, new Color(1, .8f, .9f, .35f), .5f);
                 }
                 Vector3 q = b.p + b.v * dt; bool fin = false;
                 foreach (var o in Juego.I.Blancos())

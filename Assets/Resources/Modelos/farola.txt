@@ -1,0 +1,5 @@
+# farola (Selva Bocanube)
+tubo 0 0 0 0 12 0 0.25 #4A4F5A
+tubo 0 12 0 2.4 12.8 0 0.2 #4A4F5A
+caja 2.6 12.6 0 1.8 0.4 0.8 0 0 0 #FFD07A!
+caja 0 6 -0.3 0.1 3 0.5 0 0 0 #8A5CFF!
