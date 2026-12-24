@@ -43,7 +43,9 @@ def escenario():
     m.caja(0, .9, 3.0, .15, 1.6, 1.4, col='#E8E4D8'); m.caja(0, .15, 3.2, 4, .12, 1.2, col='#E8E4D8')
     m.caja(0, 1.0, 1.2, 1.2, .5, 1.4, col='#1C1E24'); m.caja(0, 1.6, .7, 1.1, .8, .1, 25, 0, 0, col='#BFE8FF')
     m.caja(0, 2.0, 1.6, .9, .08, .5, 0, 20, 0, col='#E0457B')  # una bufanda que quedó en el asiento
-    m.caja(0, 0, 3.86, 3.2, .2, .1, 0, 0, 30, col='#5A4A3A'); m.guardar()
+    m.caja(0, 0, 3.86, 3.2, .2, .1, 0, 0, 30, col='#5A4A3A')
+    m.esf(-5.6, .9, -.4, .35, .35, .35, col='#FF3030!', lados=6); m.esf(5.6, .9, -.4, .35, .35, .35, col='#30FF60!', lados=6); m.esf(0, 1.75, 3.9, .3, .3, .3, col='#F4F7FF!', lados=6)
+    m.caja(0, 1.05, 1.2, 1.0, .3, 1.2, col='#FFE3A0!'); m.guardar()
 
     m = M('chorro_azul')  # chorro azul que sube desde las nubes: se esquiva
     bulto(m, 0, 0, 0, 7, 5, ['#2A3058', '#3A4266'])
