@@ -50,7 +50,7 @@ namespace Chatarra
                         case "chorro_azul": ver = zona == 2 && !libre; giro = 0; x = i == 1 ? R(-5, 5) : (i == 0 ? -1 : 1) * R(13, 20); z = 35 + i * 60 + R(-8, 8); y = -3; if (ver) t.obst.Add(new Vector4(x, z, 3.2f, 80)); break;
                         case "duende_rojo":
                             ver = zona == 3; x = R(-50, 50); y = R(46, 64); giro = R(0, 360);
-                            if (ver && i == 0 && !libre) { x = 0; y = 27; z = 100 + R(-30, 30); t.obst.Add(new Vector4(0, z, 12, -12)); }
+                            if (ver && i == 0 && !libre && !(Juego.I != null && Juego.I.jefe != null && Juego.I.jefe.activo)) { x = 0; y = 27; z = 100 + R(-30, 30); t.obst.Add(new Vector4(0, z, 12, -12)); }
                             break;
                         case "elfo_anillo": ver = zona == 3; y = R(60, 75); giro = 0; break;
                         case "aguila_granizo": ver = zona != 1; x = R(-100, 100); y = R(30, 55); giro = i % 2 == 0 ? 90 : -90; break;
@@ -69,9 +69,9 @@ namespace Chatarra
                 foreach (var du in tr.p["duende_rojo"]) if (du.go.activeSelf) du.tr.localRotation = Quaternion.Euler(0, r * 10, Mathf.Sin(r + du.tr.localPosition.x) * 4);
             }
             // el avión de Lucero aparece una sola vez, al entrar al ojo de la tormenta
-            if (zona == 1 && zonaAntes != 1) { lucero.go.SetActive(true); lucero.tr.localPosition = new Vector3(-22, 15, 330); lucero.tr.localRotation = Quaternion.Euler(0, 165, 6); }
+            if (zona == 1 && zonaAntes != 1) { lucero.go.SetActive(true); lucero.tr.localPosition = new Vector3(-14, 18, 560); lucero.tr.localRotation = Quaternion.Euler(0, 165, 6); }
             zonaAntes = zona;
-            if (lucero.go.activeSelf) { var lp = lucero.tr.localPosition; lp.z -= d * .9f; lp.y = 15 + Mathf.Sin(r * .8f) * .6f; lucero.tr.localPosition = lp; lucero.tr.localRotation = Quaternion.Euler(Mathf.Sin(r * .6f) * 3, 165, 6 + Mathf.Sin(r * .7f) * 4); if (lp.z < -30 || zona != 1) lucero.go.SetActive(false); }
+            if (lucero.go.activeSelf) { var lp = lucero.tr.localPosition; lp.z -= d * .75f; lp.y = 18 + Mathf.Sin(r * .8f) * .6f; lucero.tr.localPosition = lp; lucero.tr.localRotation = Quaternion.Euler(Mathf.Sin(r * .6f) * 3, 165, 6 + Mathf.Sin(r * .7f) * 4); if (lp.z < -30 || zona != 1) lucero.go.SetActive(false); }
             if (Juego.I == null || Juego.I.estado != Estado.Volando) return;
             if (zona == 0 || zona == 2) for (int i = 0; i < NG; i++)
                 {
