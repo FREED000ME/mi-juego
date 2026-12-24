@@ -116,7 +116,7 @@ public static class Prueba
         for (int k = 0; k < 4; k++) { j.ui.verTraje = k; j.ui.mirarPiloto = 9; j.Vestir(0, k); j.ui.Pintar2(); Esperar(1.6f); Foto("traje_" + k); } j.ui.mirarPiloto = 0;
         j.Ir(Estado.Portada); Nada();
     }
-    static readonly float[][] Cuando = { new float[] { 4, 17, 38.5f, 64, 88, 112, 150, 158, 186, 198 }, new float[] { 5, 17, 31, 37, 52, 66, 80, 84, 98, 108, 118, 131, 142, 150, 163, 176, 187, 194, 202, 212, 222, 232, 242, 252, 262 }, new float[] { 5, 13, 26, 33, 47, 58, 64, 72, 88, 104, 112, 122, 139, 148, 152, 158, 176, 186, 196, 206, 216, 226, 236 }, new float[] { 5, 13, 24, 34, 49, 58, 66, 78, 102, 109, 120, 129, 148, 158, 174, 180, 188, 196, 206, 216, 226 }, new float[] { 5, 10, 23, 30, 45, 58, 63, 72, 80, 96, 108, 120, 142, 150, 160, 176, 186, 196, 206, 216, 226 } };
+    static readonly float[][] Cuando = { new float[] { 4, 17, 38.5f, 64, 88, 112, 150, 158, 186, 198 }, new float[] { 5, 17, 31, 37, 52, 66, 80, 84, 98, 108, 118, 131, 142, 150, 163, 176, 187, 194, 202, 212, 222, 232, 242, 252, 262 }, new float[] { 5, 13, 26, 33, 47, 58, 64, 72, 88, 104, 112, 122, 139, 148, 152, 158, 176, 186, 196, 206, 216, 226, 236 }, new float[] { 5, 13, 24, 34, 49, 58, 66, 78, 102, 109, 120, 129, 148, 158, 174, 180, 188, 196, 206, 216, 226 }, new float[] { 5, 10, 23, 30, 45, 58, 63, 68, 80, 96, 108, 120, 142, 150, 160, 176, 186, 196, 206, 216, 226 } };
     static void Mision(int v, int mundo)
     {
         Galas(); Nada(); j.Ir(Estado.Portada); j.mision = mundo; j.Despegar(); j.entrada.piloto = (e, dt) => Piloto(e, v); float[] t = Cuando[mundo]; if (v == 0) Di("=== mundo " + (mundo + 1)); int k = 0; int balas = 0; float tj = 0; var reloj = System.Diagnostics.Stopwatch.StartNew(); float tProximo = 30;
