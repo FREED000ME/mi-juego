@@ -114,17 +114,17 @@ def enemigos():
 def anima():
     m = M('anima')
     m.grupo('cabeza', 0, 0, -4)
-    m.esf(0, 0, -3, 6, 4.6, 9, col='#2A3A8A', lados=12); m.esf(0, 1.4, -6, 4, 2.4, 5, col='#3D7BFF!', lados=10)
+    m.esf(0, 0, -3, 6, 4.6, 9, col='#5A82F0', lados=12); m.esf(0, 1.4, -6, 4, 2.4, 5, col='#3D7BFF!', lados=10)
     for s in (-1, 1):
         m.esf(s * 3, 1.6, -9.6, 1.6, 1.2, .8, col='#F4F7FF!', lados=8); m.esf(s * 3, 1.6, -10.1, .7, .7, .3, col='#9FE8FF!', lados=6)
         for k in range(3): rayo(m, (s * 3, 3, -4 + k * 2), (s * (9 + k * 2), 8 + k, -2 + k * 3), 3, .18, '#9FC0FF!')
     m.cil(0, 0, -10.2, 5, .4, 3, 90, 0, 0, col='#F4F7FF!', lados=10)
     m.grupo('mandibula', 0, -2.4, -6)
-    m.esf(0, -1, -2.4, 4.6, 1.6, 6, col='#22307A', lados=10)
+    m.esf(0, -1, -2.4, 4.6, 1.6, 6, col='#4A6BD8', lados=10)
     for k in range(6): m.cono(-2.5 + k, .4, -6.5 + abs(k - 2.5) * .5, .3, 1.4, .3, col=BLANCO + '!', lados=4)
     for i in range(1, 6):
         m.grupo('seg%d' % i, 0, 0, 2 + i * 9)
-        r = 5.4 - i * .55; m.esf(0, 0, 0, r, r * .85, 6.5, col=['#2A3A8A', '#22307A'][i % 2], lados=10)
+        r = 5.4 - i * .55; m.esf(0, 0, 0, r, r * .85, 6.5, col=['#5A82F0', '#4A6BD8'][i % 2], lados=10)
         m.esf(0, r * .7, 0, 1.2, 1.6, 3, col='#3D7BFF!', lados=6)
         for s in (-1, 1): rayo(m, (s * r * .8, 0, -2), (s * (r + 5), R.uniform(-2, 3), 2), 3, .14, '#9FC0FF!')
         if i in (1, 3, 5): m.esf(0, -r * .3, -r * .9 if False else -1.5, 2.2, 2.2, 2.2, col='#F4F7FF!', lados=10); m.esf(0, -r * .3, -3.2, 1.2, 1.2, .5, col='#FF4B3E!', lados=8)

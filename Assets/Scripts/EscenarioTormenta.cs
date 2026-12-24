@@ -7,7 +7,7 @@ namespace Chatarra
     public class EscenarioTormenta : Escenario
     {
         const int NG = 60; readonly Vector3[] granizo = new Vector3[NG];
-        float rayoT = 9, avisoT, apagon, rayoVis; Vector3 rayoA, rayoB; System.Random azR = new System.Random(3);
+        Modelo lucero; int zonaAntes; float rayoT = 9, avisoT, apagon, rayoVis; Vector3 rayoA, rayoB; System.Random azR = new System.Random(3);
         public override bool Alerta { get { return avisoT > 0; } }
         static float H(float x, float z) { float w = Mathf.PI * 2 / L; return -3 + 1.6f * Mathf.Sin(z * w * 3 + x * .08f) + 1.2f * Mathf.Sin(z * w * 5 - x * .05f) + Mathf.Clamp01((Mathf.Abs(x) - 40) / 80) * 10; }
         static Mesh Suelo()
@@ -22,17 +22,17 @@ namespace Chatarra
         }
         public EscenarioTormenta(Transform abuelo) : base(abuelo, "Tormenta")
         {
-            var suelo = Suelo();
+            var suelo = Suelo(); lucero = Modelo.Crear("avion_lucero", go.transform, 1.3f); lucero.go.SetActive(false);
             for (int i = 0; i < N; i++)
             {
                 var t = new Tramo { tr = new GameObject("tramo" + i).transform }; t.tr.SetParent(go.transform, false); var g = new GameObject("suelo"); g.transform.SetParent(t.tr, false); g.AddComponent<MeshFilter>().sharedMesh = suelo; Juego.Pintar(g, Recursos.I.mundo);
-                Pieza(t, "nube_torre", 6, 1); Pieza(t, "yunque", 3, 1); Pieza(t, "pared_ojo", 2, 1); Pieza(t, "avion_lucero", 1, 1.3f); Pieza(t, "chorro_azul", 3, 1);
+                Pieza(t, "nube_torre", 6, 1); Pieza(t, "yunque", 3, 1); Pieza(t, "pared_ojo", 2, 1); Pieza(t, "chorro_azul", 3, 1);
                 Pieza(t, "duende_rojo", 3, 1); Pieza(t, "elfo_anillo", 1, 1); Pieza(t, "aguila_granizo", 3, 1.5f); ts.Add(t);
             }
         }
         public override void Reiniciar()
         {
-            zona = 0; az = new System.Random(55); azR = new System.Random(3); rayoT = 9; avisoT = apagon = rayoVis = 0;
+            zona = 0; zonaAntes = 0; lucero.go.SetActive(false); az = new System.Random(55); azR = new System.Random(3); rayoT = 9; avisoT = apagon = rayoVis = 0;
             for (int i = 0; i < N; i++) { ts[i].z = (i - 1) * L + 60; Armar(ts[i], i < 2); }
             for (int i = 0; i < NG; i++) granizo[i] = new Vector3(R(-40, 40), R(0, 45), R(4, 110)); Mover(0);
         }
@@ -47,7 +47,6 @@ namespace Chatarra
                         case "nube_torre": ver = zona != 1; x = s * (zona == 0 ? R(36, 60) : R(55, 110)); y = -4; break;
                         case "yunque": ver = zona == 0 && !libre; giro = 0; x = i == 1 ? R(-6, 6) : (i == 0 ? -1 : 1) * R(14, 21); z = 35 + i * 60 + R(-8, 8); if (ver) t.obst.Add(new Vector4(x, z, 4.5f, 80)); break;
                         case "pared_ojo": s = i % 2 == 0 ? -1 : 1; ver = zona == 1; x = s * R(80, 95); z = 100; giro = s < 0 ? 0 : 180; y = -6; break;
-                        case "avion_lucero": ver = zona == 1 && t.tr.GetSiblingIndex() == 2; x = -24; y = 16; z = 120; giro = 160; break;
                         case "chorro_azul": ver = zona == 2 && !libre; giro = 0; x = i == 1 ? R(-5, 5) : (i == 0 ? -1 : 1) * R(13, 20); z = 35 + i * 60 + R(-8, 8); y = -3; if (ver) t.obst.Add(new Vector4(x, z, 3.2f, 80)); break;
                         case "duende_rojo":
                             ver = zona == 3; x = R(-50, 50); y = R(46, 64); giro = R(0, 360);
@@ -69,6 +68,10 @@ namespace Chatarra
                 var el = tr.p["elfo_anillo"][0]; if (el.go.activeSelf) el.tr.localScale = Vector3.one * (.3f + Mathf.Repeat(r * .25f, 1) * 1.8f);
                 foreach (var du in tr.p["duende_rojo"]) if (du.go.activeSelf) du.tr.localRotation = Quaternion.Euler(0, r * 10, Mathf.Sin(r + du.tr.localPosition.x) * 4);
             }
+            // el avión de Lucero aparece una sola vez, al entrar al ojo de la tormenta
+            if (zona == 1 && zonaAntes != 1) { lucero.go.SetActive(true); lucero.tr.localPosition = new Vector3(-22, 15, 330); lucero.tr.localRotation = Quaternion.Euler(0, 165, 6); }
+            zonaAntes = zona;
+            if (lucero.go.activeSelf) { var lp = lucero.tr.localPosition; lp.z -= d * .9f; lp.y = 15 + Mathf.Sin(r * .8f) * .6f; lucero.tr.localPosition = lp; lucero.tr.localRotation = Quaternion.Euler(Mathf.Sin(r * .6f) * 3, 165, 6 + Mathf.Sin(r * .7f) * 4); if (lp.z < -30 || zona != 1) lucero.go.SetActive(false); }
             if (Juego.I == null || Juego.I.estado != Estado.Volando) return;
             if (zona == 0 || zona == 2) for (int i = 0; i < NG; i++)
                 {
