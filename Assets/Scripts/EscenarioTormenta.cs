@@ -45,7 +45,7 @@ namespace Chatarra
                     switch (kv.Key)
                     {
                         case "nube_torre": ver = zona != 1; x = s * (zona == 0 ? R(36, 60) : R(55, 110)); y = -4; break;
-                        case "yunque": ver = zona == 0 && !libre; giro = 0; x = i == 1 ? R(-6, 6) : (i == 0 ? -1 : 1) * R(14, 21); z = 35 + i * 60 + R(-8, 8); if (ver) t.obst.Add(new Vector4(x, z, 5.5f, 80)); break;
+                        case "yunque": ver = zona == 0 && !libre; giro = 0; x = i == 1 ? R(-6, 6) : (i == 0 ? -1 : 1) * R(14, 21); z = 35 + i * 60 + R(-8, 8); if (ver) t.obst.Add(new Vector4(x, z, 4.5f, 80)); break;
                         case "pared_ojo": s = i % 2 == 0 ? -1 : 1; ver = zona == 1; x = s * R(80, 95); z = 100; giro = s < 0 ? 0 : 180; y = -6; break;
                         case "avion_lucero": ver = zona == 1 && t.tr.GetSiblingIndex() == 2; x = -24; y = 16; z = 120; giro = 160; break;
                         case "chorro_azul": ver = zona == 2 && !libre; giro = 0; x = i == 1 ? R(-5, 5) : (i == 0 ? -1 : 1) * R(13, 20); z = 35 + i * 60 + R(-8, 8); y = -3; if (ver) t.obst.Add(new Vector4(x, z, 3.2f, 80)); break;

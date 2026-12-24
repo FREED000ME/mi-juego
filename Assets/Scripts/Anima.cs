@@ -18,14 +18,14 @@ namespace Chatarra
         readonly Modelo m; readonly List<Parte> ps = new List<Parte>(); readonly Transform cabeza, mandibula; readonly Transform[] segs = new Transform[5]; readonly Vector3[] base0 = new Vector3[5];
         int fase, ronda; float t, cad, flash, muerte, ciclo, aviso; Vector3 p;
         /// <summary>Brilla 3,5 s de cada 6,5 s (más seguido en la fase 2): solo entonces se le puede dar.</summary>
-        bool Solido { get { return ciclo < (fase == 0 ? 3.5f : 4.2f); } }
+        bool Solido { get { return ciclo < (fase == 0 ? 4.6f : 4.8f); } }
 
         public Anima(Transform padre)
         {
             m = Modelo.Crear("anima", padre, 1.7f); cabeza = m.G("cabeza"); mandibula = m.G("mandibula");
             for (int i = 0; i < 5; i++) { segs[i] = m.G("seg" + (i + 1)); base0[i] = segs[i].localPosition; }
-            foreach (int i in new[] { 0, 2, 4 }) { float r = 5.4f - (i + 1) * .55f; ps.Add(new Parte { j = this, g = segs[i], max = 200, radio = 3.6f, fase = 0, off = new Vector3(0, -r * .3f, -1.5f) }); }
-            ps.Add(new Parte { j = this, g = cabeza, max = 420, radio = 5, fase = 1, off = new Vector3(0, 1.4f, -9) }); Reiniciar();
+            foreach (int i in new[] { 0, 2, 4 }) { float r = 5.4f - (i + 1) * .55f; ps.Add(new Parte { j = this, g = segs[i], max = 130, radio = 5.5f, fase = 0, off = new Vector3(0, -r * .3f, -1.5f) }); }
+            ps.Add(new Parte { j = this, g = cabeza, max = 280, radio = 7, fase = 1, off = new Vector3(0, 1.4f, -9) }); Reiniciar();
         }
         public override IEnumerable<Blanco> Blancos() { foreach (var x in ps) yield return x; }
         public override float Vida { get { float a = 0, b = 0; foreach (var x in ps) { a += Mathf.Max(0, x.vida); b += x.max; } return a / b; } }
@@ -63,22 +63,22 @@ namespace Chatarra
             if (ahora && !antes) { ui.Aviso("¡BRILLA! ¡AHORA!"); Sonidos.Toca("bobina", .6f, 1.2f); }
             m.Destello(flash > 0 ? .9f : ahora ? .45f + .15f * Mathf.Sin(r * 20) : 0); if (flash > 0) flash -= dt;
             // nada como una anguila, en ondas
-            p.z = Mathf.Lerp(p.z, 110, dt * .6f); p.x = Mathf.Sin(t * .4f) * 16; p.y = Mathf.Lerp(p.y, 22 + Mathf.Sin(t * .7f) * 6, dt);
+            p.z = Mathf.Lerp(p.z, 110, dt * .6f); p.x = Mathf.Sin(t * .3f) * 11; p.y = Mathf.Lerp(p.y, 22 + Mathf.Sin(t * .7f) * 6, dt);
             m.tr.position = p; m.tr.rotation = Quaternion.Euler(Mathf.Sin(t * .7f) * 6, Mathf.Cos(t * .4f) * -14, 0);
-            for (int i = 0; i < 5; i++) segs[i].localPosition = base0[i] + new Vector3(Mathf.Sin(t * 2.2f - i * .9f) * 2.4f, Mathf.Sin(t * 1.6f - i * .7f) * 1.6f, 0);
+            for (int i = 0; i < 5; i++) segs[i].localPosition = base0[i] + new Vector3(Mathf.Sin(t * 1.6f - i * .9f) * 1.6f, Mathf.Sin(t * 1.2f - i * .7f) * 1.1f, 0);
             cabeza.localRotation = Quaternion.Euler(Mathf.Sin(t * 1.3f) * 6, Mathf.Sin(t * 2.2f + .9f) * 10, 0); mandibula.localRotation = Quaternion.Euler(cad < .4f ? 22 : 4, 0, 0);
             if (cad > 0 || p.z > 170) return; ronda++;
             Vector3 boca = cabeza.TransformPoint(new Vector3(0, -1, -11));
             if (fase == 0)
             {
-                if (ronda % 9 == 0 && en.Vivos < 3) { en.Formacion(3, Random.Range(-10f, 10f), 16, 2); cad = 2; }
+                if (ronda % 12 == 0 && en.Vivos < 2) { en.Formacion(3, Random.Range(-10f, 10f), 16, 2); cad = 2; }
                 else if (ronda % 3 == 0) { for (int k = -2; k <= 2; k++) en.Dispara(boca, n.pos + new Vector3(k * 6, Mathf.Abs(k) * 2, 0), 64, 8, 0, .5f); Sonidos.En("bobina", boca, .6f, 1.4f); cad = 1.5f; }
                 else { en.Dispara(boca, n.pos + (Vector3)n.vel * .5f, 80, 8, 0, 1.5f); cad = .5f; }
             }
             else
             {
                 float g = ronda * .6f; for (int q = 0; q < 6; q++) { float a = g + q * Mathf.PI / 3; en.Dispara(boca, n.pos + new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * 9, 66, 8, 0, .3f); } cad = .8f;
-                if (ronda % 8 == 0 && en.Vivos < 3) en.Cazador();
+                if (ronda % 12 == 0 && en.Vivos < 2) en.Cazador();
             }
         }
         /// <summary>Se deshace en chispas y la tormenta se calla.</summary>
