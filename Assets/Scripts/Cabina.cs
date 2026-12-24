@@ -7,7 +7,7 @@ namespace Chatarra
     {
         static readonly string[] Claves = { "prop", "aler", "blin", "motor", "cab" };
         readonly Transform raiz, mando, caI, caD; readonly Armario ar; Modelo m, mej, pecera, pajaro;
-        readonly Modelo[,] armas = new Modelo[8, 2]; readonly Modelo[] mejC = new Modelo[2]; int armaPuesta = -1, armaNueva; float cambio = 1;
+        readonly Modelo[,] armas = new Modelo[9, 2]; readonly Modelo[] mejC = new Modelo[2]; int armaPuesta = -1, armaNueva; float cambio = 1;
         float culI, culD, helice, brinco; Quaternion mirada = Quaternion.identity; int nave;
         static readonly Vector3 PI = new Vector3(-.47f, -.34f, 1), PD = new Vector3(.47f, -.34f, 1);
 
@@ -21,7 +21,7 @@ namespace Chatarra
         public void Vestir(int nave, int tema, int traje)
         {
             this.nave = nave; int p = Garaje.Paleta(nave, tema); ar.Vaciar(); m = ar.Pon("cabina", p); mej = ar.Pon("mejoras_cabina"); ar.Pon(nave == 1 ? "timon" : "volante", 0, mando); ar.Pon("manos_" + traje, 0, mando);
-            pecera = nave == 1 ? ar.Pon("gaviota_cabina") : null; pajaro = nave == 2 ? ar.Pon("colibri_cabina") : null; if (nave == 3) ar.Pon("navaja_cabina"); if (tema > 0) ar.Pon("tema_" + tema + "_cabina"); ar.Listo(); Armario.Niveles(mej, Claves, Garaje.mejora);
+            pecera = nave == 1 ? ar.Pon("gaviota_cabina") : null; pajaro = nave == 2 ? ar.Pon("colibri_cabina") : null; if (nave == 3) ar.Pon("navaja_cabina"); if (nave == 4) ar.Pon("pararrayos_cabina"); if (tema > 0) ar.Pon("tema_" + tema + "_cabina"); ar.Listo(); Armario.Niveles(mej, Claves, Garaje.mejora);
             for (int k = 0; k < 2; k++) for (int n = 1; n <= 3; n++) mejC[k].G("n" + n).gameObject.SetActive(Garaje.mejora[5] >= n);
         }
         /// <summary>El arma vieja se guarda en el capó y sale la nueva, con su propio modelo.</summary>

@@ -67,13 +67,13 @@ namespace Chatarra
             if (cam == null) cam = Camera.main; cam.nearClipPlane = .06f; cam.farClipPlane = 560; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black; RenderSettings.skybox = null; QualitySettings.antiAliasing = 0; QualitySettings.vSyncCount = 0;
             Boveda.Iniciar(transform, cam); Ambiente.Poner(Ambiente.Tarde); if (Pantalla.fijoW == 0) calidad = new Calidad(transform, cam);
             Efectos.Iniciar(transform, cam); Sonidos.Iniciar(gameObject);
-            entrada = new Entrada(); entrada.ActivarSensor(); nave = new Nave(); armas = new Armas(); cabina = new Cabina(transform); mapas = new Escenario[] { new Escenario(transform), new EscenarioMar(transform), new EscenarioSelva(transform), new EscenarioCiudad(transform) }; mapa = mapas[0]; enemigos = new Enemigos(transform); jefes = new Jefe[] { new Cosechadora(transform), new Acorazado(transform), new MadreEnjambre(transform), new Cobrador(transform) }; jefe = jefes[0]; capsulas = new Capsulas(transform);
+            entrada = new Entrada(); entrada.ActivarSensor(); nave = new Nave(); armas = new Armas(); cabina = new Cabina(transform); mapas = new Escenario[] { new Escenario(transform), new EscenarioMar(transform), new EscenarioSelva(transform), new EscenarioCiudad(transform), new EscenarioTormenta(transform) }; mapa = mapas[0]; enemigos = new Enemigos(transform); jefes = new Jefe[] { new Cosechadora(transform), new Acorazado(transform), new MadreEnjambre(transform), new Cobrador(transform), new Anima(transform) }; jefe = jefes[0]; capsulas = new Capsulas(transform);
             ui = new Interfaz(transform, cam); porFuera = new Avioneta(transform); Guion(); listo = true; Escena(0); Limpio(); nave.velocidad = 0; Ir(Estado.Portada);
         }
         /// <summary>Prepara un mundo: mapa, jefe, guion y la nave que le toca.</summary>
         void Escena(int m)
         {
-            for (int i = 0; i < mapas.Length; i++) mapas[i].go.SetActive(i == m); foreach (var x in jefes) x.Reiniciar(); mapa = mapas[m]; jefe = jefes[m]; Guion(); Sonidos.Tema(m); if (m == 1) Boveda.Preparar(Ambiente.MarNoche, Ambiente.MarMadrugada, Ambiente.MarAlba, Ambiente.Bodega); if (m == 2) Boveda.Preparar(Ambiente.SelvaAlba, Ambiente.SelvaLluvia, Ambiente.Colmena, Ambiente.SelvaClaro); if (m == 3) Boveda.Preparar(Ambiente.CiudadNoche, Ambiente.Metro, Ambiente.Cristal, Ambiente.Peaje);
+            for (int i = 0; i < mapas.Length; i++) mapas[i].go.SetActive(i == m); foreach (var x in jefes) x.Reiniciar(); mapa = mapas[m]; jefe = jefes[m]; Guion(); Sonidos.Tema(m); if (m == 1) Boveda.Preparar(Ambiente.MarNoche, Ambiente.MarMadrugada, Ambiente.MarAlba, Ambiente.Bodega); if (m == 2) Boveda.Preparar(Ambiente.SelvaAlba, Ambiente.SelvaLluvia, Ambiente.Colmena, Ambiente.SelvaClaro); if (m == 3) Boveda.Preparar(Ambiente.CiudadNoche, Ambiente.Metro, Ambiente.Cristal, Ambiente.Peaje); if (m == 4) Boveda.Preparar(Ambiente.Tormenta, Ambiente.OjoTormenta, Ambiente.Chorros, Ambiente.Duendes);
         }
         public void Vestir(int tema, int traje) { porFuera.Vestir(mision, tema, traje); cabina.Vestir(mision, tema, traje); }
 
@@ -82,7 +82,7 @@ namespace Chatarra
         void Dice(float t, string q, string s) { En(t, () => ui.Radio(q, s, true)); }
         void Guion()
         {
-            guion.Clear(); if (mapa != null && mapa == mapas[1]) { GuionMar(); return; } if (mapa != null && mapa == mapas[2]) { GuionSelva(); return; } if (mapa != null && mapa == mapas[3]) { GuionCiudad(); return; }
+            guion.Clear(); if (mapa != null && mapa == mapas[1]) { GuionMar(); return; } if (mapa != null && mapa == mapas[2]) { GuionSelva(); return; } if (mapa != null && mapa == mapas[3]) { GuionCiudad(); return; } if (mapa != null && mapa == mapas[4]) { GuionTormenta(); return; }
             En(.6f, () => ui.Titulo("VALLE DEL ÓXIDO", "Misión 1: Cobradores en el gallinero"));
             Dice(2.0f, "REMEDIOS", "¡Chispa! ¡Vuelan el taller! ¡Sácalos de mis gallinas!");
             Dice(8, "CAFETERA", "Inclina despacio. La avioneta tampoco sabe volar.");
@@ -113,6 +113,26 @@ namespace Chatarra
             En(118, () => enemigos.CampoMinas(6, 230)); En(127, () => { enemigos.Formacion(5, 0, 18, 1); enemigos.Lancha(10); }); En(137, () => { enemigos.Formacion(6, 0, 19, 2); capsulas.Soltar(new Vector3(4, 18, 130), 2); });
             En(140, () => mapa.zona = 3); En(148, () => enemigos.Cazador()); En(156, () => ui.Titulo("BAHÍA DE LA ADUANA", "Amanece, y el faro canta")); En(158, () => Sonidos.Toca("nana", .7f, 1)); Dice(160, "CAFETERA", "Ese faro silba lo mismo que tu abuela cuando cocina.");
             En(162, () => { enemigos.Formacion(5, 5, 18, 0); enemigos.Torreta(-15); enemigos.Lancha(-10); }); En(172, () => capsulas.Soltar(new Vector3(-5, 18, 130), 0)); Dice(174, "CAFETERA", "Barco enorme. Tiene su propio código postal."); En(180, () => jefe.Entrar()); Dice(186, "VÍBORA", "Aquí Valcárcel. Esa avioneta no debería volar. Húndanla.");
+        }
+        void GuionTormenta()
+        {
+            En(.6f, () => ui.Titulo("TECHO DE TORMENTAS", "Misión 5: El silencio de arriba"));
+            Dice(2.2f, "REMEDIOS", "Costillas de cobre. Si te cae un rayo, que te caiga con estilo."); Dice(7, "CAFETERA", "Si suena el aviso, sube el escudo. El rayo te carga un pulso.");
+            En(9, () => { capsulas.fija = 8; capsulas.Soltar(new Vector3(0, 14, 130), 0); }); Dice(11, "CAFETERA", "Riel de Trueno: atraviesa todo lo que tenga delante.");
+            En(14, () => enemigos.Formacion(4, 0, 16, 0)); Dice(18, "CAFETERA", "Cazatormentas. Miden el viento. Y nos disparan.");
+            En(22, () => { enemigos.Torreta(-15); enemigos.Torreta(15, 360); }); Dice(24, "REMEDIOS", "Zepelines con pararrayos. Como el tuyo, pero feos.");
+            En(29, () => enemigos.Formacion(5, -6, 15, 1)); En(36, () => enemigos.Toro(6)); En(41, () => enemigos.CampoMinas(5)); Dice(42, "CAFETERA", "Nubecitas cargadas. No las abraces.");
+            En(47, () => enemigos.Cazador()); Dice(48, "VÍBORA", "Mi escuadrón viene detrás. Yo no te disparo. Ellos sí.");
+            En(54, () => { mapa.zona = 1; enemigos.Limpiar(); ui.Titulo("EL OJO DE LA TORMENTA", "Aquí no truena"); }); Dice(57, "CAFETERA", "Silencio. Mis sensores no saben qué hacer con el silencio.");
+            Dice(63, "REMEDIOS", "Chispa... ese avión blanco. Es el de tu madre."); Dice(70, "CAFETERA", "Vacío. El motor sigue tibio. Estuvo aquí hace poco.");
+            En(76, () => enemigos.Mantas()); Dice(78, "CAFETERA", "Medusas de plasma. Mansas. Se van solas.");
+            En(90, () => { mapa.zona = 2; ui.Titulo("CAMPO DE CHORROS AZULES", "Los chorros suben: esquívalos"); }); Dice(93, "REMEDIOS", "Ahí abajo la tormenta escupe para arriba.");
+            En(97, () => enemigos.Formacion(6, 0, 18, 2)); En(104, () => enemigos.Cazador()); En(110, () => { enemigos.Torreta(-16); enemigos.Formacion(4, 6, 16, 0); });
+            En(118, () => capsulas.Soltar(new Vector3(-6, 16, 130), 1)); En(122, () => enemigos.Toro(-8)); En(128, () => enemigos.Formacion(5, 0, 14, 1));
+            En(138, () => { mapa.zona = 3; ui.Titulo("SALÓN DE DUENDES", "Los duendes rojos cuelgan: pasa por abajo"); }); Dice(141, "CAFETERA", "Duendes y elfos. Así les dicen a los rayos de arriba. No es broma.");
+            En(146, () => enemigos.Formacion(6, 0, 10, 2)); En(152, () => { enemigos.Cazador(); capsulas.Soltar(new Vector3(4, 10, 130), 2); }); En(158, () => enemigos.Formacion(5, 0, 10, 0));
+            Dice(165, "CAFETERA", "Algo hecho de relámpagos nos está mirando.");
+            En(172, () => jefe.Entrar()); Dice(177, "VÍBORA", "Ánima. Ni el Dominio se acerca a eso.");
         }
         void GuionCiudad()
         {
@@ -156,6 +176,7 @@ namespace Chatarra
         void Cielos()
         {
             if (mapa == mapas[0]) { Ambiente.Poner(Ambiente.Tarde); return; }
+            if (mapa == mapas[4]) { Ambiente.Poner(mapa.zona == 1 ? Ambiente.OjoTormenta : mapa.zona == 2 ? Ambiente.Chorros : mapa.zona == 3 ? Ambiente.Duendes : Ambiente.Tormenta); return; }
             if (mapa == mapas[3]) { Ambiente.Poner(mapa.zona == 1 ? Ambiente.Metro : mapa.zona == 2 ? Ambiente.Cristal : mapa.zona == 3 ? Ambiente.Peaje : Ambiente.CiudadNoche); return; }
             if (mapa == mapas[2]) { if (mapa.zona == 2) Ambiente.Poner(Ambiente.Colmena); else if (mapa.zona == 3) Ambiente.Poner(Ambiente.SelvaLluvia, Ambiente.SelvaClaro, Mathf.SmoothStep(0, 1, (tiempo - 146) / 14)); else Ambiente.Poner(Ambiente.SelvaAlba, Ambiente.SelvaLluvia, Mathf.SmoothStep(0, 1, (tiempo - 52) / 18)); return; } if (mapa.zona == 4) { Ambiente.Poner(Ambiente.Bodega); return; }
             if (tiempo < 95) Ambiente.Poner(Ambiente.MarNoche, Ambiente.MarMadrugada, Mathf.SmoothStep(0, 1, (tiempo - 45) / 50)); else Ambiente.Poner(Ambiente.MarMadrugada, Ambiente.MarAlba, Mathf.SmoothStep(0, 1, (tiempo - 125) / 45));
@@ -225,12 +246,12 @@ namespace Chatarra
         public void Perder()
         {
             if (estado != Estado.Volando) return; int gx = xpVuelo; Guardar(gx); Sonidos.Toca("tos", 1, .6f); Sonidos.Toca("explosion", .8f, .7f);
-            ui.Final(mision == 3 ? "LA NAVAJA SE QUEDÓ SIN PEAJE" : mision == 2 ? "EL COLIBRÍ SE ENREDÓ EN LAS LIANAS" : mision == 1 ? "LA GAVIOTA SE SENTÓ EN EL AGUA" : "LA TOSFERINA SE ACOSTÓ", "REMEDIOS: \"Nada está roto del todo. Ven, la arreglamos.\"\n\nXP +" + gx + "     Tuercas rescatadas: " + tuercas + "\nDerribados: " + enemigos.derribados); Ir(Estado.Fin);
+            ui.Final(mision == 4 ? "EL PARARRAYOS SE QUEDÓ SIN CHISPA" : mision == 3 ? "LA NAVAJA SE QUEDÓ SIN PEAJE" : mision == 2 ? "EL COLIBRÍ SE ENREDÓ EN LAS LIANAS" : mision == 1 ? "LA GAVIOTA SE SENTÓ EN EL AGUA" : "LA TOSFERINA SE ACOSTÓ", "REMEDIOS: \"Nada está roto del todo. Ven, la arreglamos.\"\n\nXP +" + gx + "     Tuercas rescatadas: " + tuercas + "\nDerribados: " + enemigos.derribados); Ir(Estado.Fin);
         }
         public void Ganaste()
         {
             if (estado != Estado.Volando) return; gano = true; bool limpio = nave.golpes == 0; int oleadas = 7; float extra = (limpio ? .2f : 0) + (formaciones >= oleadas ? .1f : 0) + (respetadas > 0 ? .1f : 0); int gana = Mathf.RoundToInt(Costo(mision + 1) * (1 + extra)) + xpVuelo; tuercas += 250 + 50 * mision; Garaje.ganadas |= 1 << mision; int antes = nivel; Guardar(gana); Sonidos.Toca("capsula", 1);
-            ui.Final("¡MISIÓN CUMPLIDA!", (mision == 3 ? "VÍBORA: \"Tu madre no está en la ciudad. Está en la tormenta, arriba de todo.\"" : mision == 2 ? "ABUELA CEIBA: \"La que cantaba se fue hacia arriba, donde no hay ramas. Sigue la nana.\"" : mision == 1 ? "CAFETERA: \"Amanece. La señal de tu madre ahora viene de la selva.\"" : "REMEDIOS: \"Baja ya, que se enfría la cena.\"") + "\n\nXP +" + gana + (nivel > antes ? "     ¡SUBES AL NIVEL " + nivel + "!" : "") + "\nTuercas +" + tuercas + "     Formaciones " + formaciones + "     Criaturas respetadas " + respetadas + (limpio ? "\n¡SIN UN RASGUÑO!" : "\nImpactos recibidos: " + nave.golpes)); Ir(Estado.Fin);
+            ui.Final("¡MISIÓN CUMPLIDA!", (mision == 4 ? "REMEDIOS: \"Arriba de la tormenta ya no hay cielo. Hay estrellas. Y chatarra.\"" : mision == 3 ? "VÍBORA: \"Tu madre no está en la ciudad. Está en la tormenta, arriba de todo.\"" : mision == 2 ? "ABUELA CEIBA: \"La que cantaba se fue hacia arriba, donde no hay ramas. Sigue la nana.\"" : mision == 1 ? "CAFETERA: \"Amanece. La señal de tu madre ahora viene de la selva.\"" : "REMEDIOS: \"Baja ya, que se enfría la cena.\"") + "\n\nXP +" + gana + (nivel > antes ? "     ¡SUBES AL NIVEL " + nivel + "!" : "") + "\nTuercas +" + tuercas + "     Formaciones " + formaciones + "     Criaturas respetadas " + respetadas + (limpio ? "\n¡SIN UN RASGUÑO!" : "\nImpactos recibidos: " + nave.golpes)); Ir(Estado.Fin);
         }
         void Guardar(int ganaXp)
         {

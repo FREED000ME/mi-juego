@@ -86,6 +86,28 @@ namespace Chatarra
             niebla = C(.36f, .14f, .34f), nieblaSol = C(.95f, .40f, .55f), alto = C(.06f, .05f, .16f), nubeClara = C(.80f, .40f, .62f), nubeOscura = C(.18f, .10f, .24f), dens = .0052f, nubes = .9f, cumulos = .8f, estrellas = .35f, marHondo = C(.1f, .2f, .2f), marClaro = C(.2f, .4f, .4f)
         };
 
+        // Techo de Tormentas: oscuridad con destellos, el ojo en calma con estrellas, chorros azules y duendes rojos
+        public static readonly Ambiente Tormenta = new Ambiente
+        {
+            luzDir = V(.2f, .8f, .55f), luz = C(.58f, .64f, .92f), ambCielo = C(.34f, .38f, .58f), ambSuelo = C(.18f, .20f, .32f), niebla = C(.14f, .16f, .28f), nieblaSol = C(.30f, .34f, .56f), alto = C(.05f, .06f, .14f),
+            nubeClara = C(.36f, .40f, .58f), nubeOscura = C(.08f, .09f, .16f), dens = .0070f, nubes = 1, cumulos = 1, marHondo = C(.1f, .2f, .2f), marClaro = C(.2f, .4f, .4f)
+        };
+        public static readonly Ambiente OjoTormenta = new Ambiente
+        {
+            luzDir = V(-.2f, .6f, .77f), discoDir = V(-.2f, .5f, .84f), disco = C(.95f, .97f, 1, .8f), luz = C(.80f, .84f, 1.0f), ambCielo = C(.40f, .44f, .62f), ambSuelo = C(.24f, .26f, .40f),
+            niebla = C(.22f, .25f, .42f), nieblaSol = C(.48f, .52f, .76f), alto = C(.01f, .01f, .05f), nubeClara = C(.55f, .60f, .80f), nubeOscura = C(.12f, .14f, .24f), dens = .0030f, nubes = .3f, cumulos = .2f, estrellas = 1, luna = 1, marHondo = C(.1f, .2f, .2f), marClaro = C(.2f, .4f, .4f)
+        };
+        public static readonly Ambiente Chorros = new Ambiente
+        {
+            luzDir = V(0, .9f, .4f), luz = C(.48f, .62f, 1.1f), ambCielo = C(.26f, .34f, .70f), ambSuelo = C(.12f, .16f, .40f), niebla = C(.08f, .12f, .32f), nieblaSol = C(.20f, .34f, .80f), alto = C(.02f, .03f, .12f),
+            nubeClara = C(.24f, .34f, .70f), nubeOscura = C(.05f, .07f, .18f), dens = .0060f, nubes = .8f, cumulos = .9f, estrellas = .3f, marHondo = C(.1f, .2f, .2f), marClaro = C(.2f, .4f, .4f)
+        };
+        public static readonly Ambiente Duendes = new Ambiente
+        {
+            luzDir = V(.3f, .7f, .65f), luz = C(.92f, .52f, .58f), ambCielo = C(.46f, .28f, .40f), ambSuelo = C(.22f, .12f, .22f), niebla = C(.20f, .08f, .16f), nieblaSol = C(.70f, .22f, .26f), alto = C(.02f, .01f, .06f),
+            nubeClara = C(.50f, .24f, .32f), nubeOscura = C(.10f, .05f, .12f), dens = .0048f, nubes = .6f, cumulos = .5f, estrellas = .8f, marHondo = C(.1f, .2f, .2f), marClaro = C(.2f, .4f, .4f)
+        };
+
         public static void Poner(Ambiente a, Ambiente b = null, float k = 0)
         {
             if (b == null) { b = a; k = 0; } Boveda.Mezclar(a, b, k); Valores(a, b, k);

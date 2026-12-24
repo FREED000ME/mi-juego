@@ -76,6 +76,8 @@ namespace Chatarra
             if (casaZ < -60) { casa.go.SetActive(false); foreach (var g in gallinas) g.go.SetActive(false); } else foreach (var g in gallinas) g.go.SetActive(true);
         }
         protected float paso;
+        /// <summary>Hay un peligro que se esquiva subiendo el escudo (los rayos de la tormenta).</summary>
+        public virtual bool Alerta { get { return false; } }
         protected virtual void Extra(Nave n, float dt) { }
         public void Tick(Nave n, float dt)
         {

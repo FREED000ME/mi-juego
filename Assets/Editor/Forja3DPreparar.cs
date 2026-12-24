@@ -78,7 +78,7 @@ public static class Prueba
             // el servidor dibuja con el procesador y ahí leer texturas es carísimo (en un teléfono cuesta casi nada): para las fotos se usa un grano plano
             var plano = new Texture2D(1, 1, TextureFormat.RGBA32, false); plano.SetPixel(0, 0, new Color(.5f, .5f, .5f)); plano.Apply(); Shader.SetGlobalTexture("_Grano", plano); j.ui.canvas.renderMode = RenderMode.ScreenSpaceCamera; j.ui.canvas.worldCamera = j.cam; j.ui.canvas.planeDistance = .1f;
             for (int i = 0; i < 90; i++) j.Tick(1 / 60f); Foto("portada"); j.Ir(Estado.Listo); j.Tick(1 / 60f); Foto("listo"); j.Ir(Estado.Portada); j.Ir(Estado.Ajustes); j.Tick(.02f); Foto("ajustes"); j.Ir(Estado.Portada); Taller();
-            for (int v = 0; v < 12; v++) Mision(v % 3, v / 3);
+            for (int v = 0; v < 15; v++) Mision(v % 3, v / 3);
             
             Galas(); j.Ir(Estado.Portada); j.Despegar(); j.entrada.piloto = (e, dt) => { e.eje = new Vector2(Mathf.Sin(j.tiempo * .5f) * .4f, 0); e.gas = .6f; };
             for (int a = 0; a < Armas.D.Length; a++) { for (int i = 0; i < 60 * 5; i++) j.Tick(1 / 60f); j.nave.casco = 100; if (a < 2) { if (a == 1) j.armas.Cambiar(); } else j.armas.Recoger(a); for (int i = 0; i < 34; i++) j.Tick(1 / 60f); Foto("mira_" + (a + 1)); }
@@ -116,14 +116,14 @@ public static class Prueba
         for (int k = 0; k < 4; k++) { j.ui.verTraje = k; j.ui.mirarPiloto = 9; j.Vestir(0, k); j.ui.Pintar2(); Esperar(1.6f); Foto("traje_" + k); } j.ui.mirarPiloto = 0;
         j.Ir(Estado.Portada); Nada();
     }
-    static readonly float[][] Cuando = { new float[] { 4, 17, 38.5f, 64, 88, 112, 150, 158, 186, 198 }, new float[] { 5, 17, 31, 37, 52, 66, 80, 84, 98, 108, 118, 131, 142, 150, 163, 176, 187, 194, 202, 212, 222, 232, 242, 252, 262 }, new float[] { 5, 13, 26, 33, 47, 58, 64, 72, 88, 104, 112, 122, 139, 148, 152, 158, 176, 186, 196, 206, 216, 226, 236 }, new float[] { 5, 13, 24, 34, 49, 58, 66, 78, 102, 109, 120, 129, 148, 158, 174, 180, 188, 196, 206, 216, 226 } };
+    static readonly float[][] Cuando = { new float[] { 4, 17, 38.5f, 64, 88, 112, 150, 158, 186, 198 }, new float[] { 5, 17, 31, 37, 52, 66, 80, 84, 98, 108, 118, 131, 142, 150, 163, 176, 187, 194, 202, 212, 222, 232, 242, 252, 262 }, new float[] { 5, 13, 26, 33, 47, 58, 64, 72, 88, 104, 112, 122, 139, 148, 152, 158, 176, 186, 196, 206, 216, 226, 236 }, new float[] { 5, 13, 24, 34, 49, 58, 66, 78, 102, 109, 120, 129, 148, 158, 174, 180, 188, 196, 206, 216, 226 }, new float[] { 5, 10, 23, 30, 45, 58, 66, 72, 80, 96, 108, 120, 142, 150, 160, 176, 186, 196, 206, 216, 226 } };
     static void Mision(int v, int mundo)
     {
         Galas(); Nada(); j.Ir(Estado.Portada); j.mision = mundo; j.Despegar(); j.entrada.piloto = (e, dt) => Piloto(e, v); float[] t = Cuando[mundo]; if (v == 0) Di("=== mundo " + (mundo + 1)); int k = 0; int balas = 0; float tj = 0; var reloj = System.Diagnostics.Stopwatch.StartNew(); float tProximo = 30;
         while (j.estado == Estado.Volando && j.tiempo < 420)
         {
             j.Tick(1 / 60f); balas = Mathf.Max(balas, j.enemigos.balasVivas); if (j.jefe.activo) tj += 1 / 60f;
-            if (v == 0 && k < t.Length && j.tiempo >= t[k] && mundo == Cuando.Length - 1) { Foto((mundo == 0 ? "valle_" : mundo == 1 ? "mar_" : mundo == 2 ? "selva_" : "ciudad_") + Mathf.RoundToInt(t[k])); k++; } if (j.tiempo > tProximo) { tProximo += 10; Di("  t=" + (int)j.tiempo + " real " + reloj.ElapsedMilliseconds / 1000 + " s" + " casco " + (int)j.nave.casco + " golpes " + j.nave.golpes + " derribados " + j.enemigos.derribados + " jefe " + j.jefe.Vida.ToString("0.00") + " vel " + (int)j.nave.velocidad); }
+            if (v == 0 && k < t.Length && j.tiempo >= t[k] && mundo == Cuando.Length - 1) { Foto((mundo == 0 ? "valle_" : mundo == 1 ? "mar_" : mundo == 2 ? "selva_" : mundo == 3 ? "ciudad_" : "tormenta_") + Mathf.RoundToInt(t[k])); k++; } if (j.tiempo > tProximo) { tProximo += 10; Di("  t=" + (int)j.tiempo + " real " + reloj.ElapsedMilliseconds / 1000 + " s" + " casco " + (int)j.nave.casco + " golpes " + j.nave.golpes + " derribados " + j.enemigos.derribados + " jefe " + j.jefe.Vida.ToString("0.00") + " vel " + (int)j.nave.velocidad); }
             if (v == 0 && j.jefe.Muriendo && k < 100) { k = 100; for (int i = 0; i < 205; i++) j.Tick(1 / 60f); if (mundo == Cuando.Length - 1) Foto("remate_" + mundo); }
         }
         Di("mundo " + (mundo + 1) + " piloto " + v + (j.gano ? " GANA" : " pierde") + " en " + (int)j.tiempo + " s · casco " + (int)j.nave.casco + " · golpes " + j.nave.golpes + " · derribados " + j.enemigos.derribados + " · formaciones " + j.formaciones + " · respetadas " + j.respetadas + " · tuercas " + j.tuercas + " · xp " + j.xpVuelo + " · balas máx " + balas + " · jefe " + (int)tj + " s · simulado en " + reloj.ElapsedMilliseconds / 1000 + " s reales");
@@ -138,6 +138,6 @@ public static class Prueba
         var es = j.mapa.Estorbo(n); if (es.HasValue && v < 2) meta.x = n.pos.x + (n.pos.x > es.Value.x ? 14 : -14); var pa = j.mapa.Paso(n); if (pa.HasValue && v < 2) meta.y = pa.Value;
         e.eje = Vector2.ClampMagnitude((meta - (Vector2)n.pos) * (v == 0 ? .16f : .10f), 1);
         if (v < 2 && Random.value < (v == 0 ? .05f : .012f)) { if (j.enemigos.HayDetras) e.maniobra = Maniobra.Rizo; else foreach (var x in j.enemigos.todos) if (x.vivo && x.p.z > 0 && x.p.z < 30 && ((Vector2)(x.p - n.pos)).magnitude < 5 && x.tipo != Tipo.Torreta) e.maniobra = x.p.x > n.pos.x ? Maniobra.TonelI : Maniobra.TonelD; }
-        if (v == 0 && j.enemigos.balasVivas > 2) e.escudo = Mathf.Repeat(j.tiempo, 2.4f) < .7f; if (j.armas.focos >= 1 && b != null && mejor < 120) e.especial = Mathf.Repeat(j.tiempo, 9) < 1.4f;
+        if (v == 0 && j.enemigos.balasVivas > 2) e.escudo = Mathf.Repeat(j.tiempo, 2.4f) < .7f; if (v < 2 && j.mapa.Alerta) e.escudo = true; if (j.armas.focos >= 1 && b != null && mejor < 120) e.especial = Mathf.Repeat(j.tiempo, 9) < 1.4f;
     }
 }

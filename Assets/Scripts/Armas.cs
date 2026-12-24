@@ -24,6 +24,7 @@ namespace Chatarra
             new DatoArma { nombre = "ARPÓN DE GRÚA", sonido = "arpon", color = new Color(1f, .93f, .25f), daño = 36, cadencia = 1.5f, vel = 210, calor = .07f, cono = 7.5f, alcance = 200, perdigones = 1 },
             new DatoArma { nombre = "ESCUPE SEMILLAS", sonido = "semilla", color = new Color(.62f, .95f, .22f), daño = 15, cadencia = 3.4f, vel = 150, calor = .05f, cono = 12, alcance = 210, perdigones = 1 },
             new DatoArma { nombre = "MISILES CERROJO", sonido = "cerrojo", color = new Color(1f, .28f, .3f), daño = 16, cadencia = 1.6f, vel = 70, calor = .07f, cono = 26, alcance = 240, perdigones = 4 },
+            new DatoArma { nombre = "RIEL DE TRUENO", sonido = "trueno", color = new Color(.7f, .85f, 1f), daño = 55, cadencia = 1.3f, vel = 600, calor = .12f, cono = 5, alcance = 290, perdigones = 1 },
         };
 
         struct Bala { public Vector3 p, v; public int arma; public float t, daño; public Blanco obj, ultimo; public bool especial, izq; public int rebotes; }
@@ -140,7 +141,7 @@ namespace Chatarra
                 {
                     if (!o.Vivo || o == b.ultimo) continue; float r = o.Radio + (b.especial ? 3 : .35f);
                     if (Distancia(o.Pos, b.p, q) > r) continue;
-                    o.Recibir(b.daño, q); Efectos.Chispas(q, b.especial ? 20 : 3, col, 9); if (b.especial) Efectos.Explosion(q, 4, col); if (b.arma == 5 && !b.especial) b.ultimo = o;
+                    o.Recibir(b.daño, q); Efectos.Chispas(q, b.especial ? 20 : 3, col, 9); if (b.especial) Efectos.Explosion(q, 4, col); if ((b.arma == 5 || b.arma == 8) && !b.especial) b.ultimo = o;
                     else if (b.arma == 6 && !b.especial && b.rebotes < 3)
                     {   // la semilla rebota al enemigo vivo más cercano
                         Blanco sig = null; float mj = 55; foreach (var x in Juego.I.Blancos()) { if (!x.Vivo || x == o || (x is Enemigo cr && cr.Criatura)) continue; float dd = (x.Pos - q).magnitude; if (dd < mj) { mj = dd; sig = x; } }
@@ -153,7 +154,7 @@ namespace Chatarra
                 b.p = q; if (fin) b.t = 0; bs[i] = b; if (fin) continue;
                 Vector3 dir = b.v.normalized;
                 if (b.especial) { Efectos.Punto(b.p, 2.6f, new Color(1, .55f, .2f)); Efectos.Punto(b.p, 1.1f, Color.white); Efectos.Humo(b.p, Vector3.zero, 1, new Color(.12f, .1f, .1f, .5f), .8f); }
-                else { if (b.arma == 5) { Vector3 bo = Boca(Juego.I.nave, b.izq); Efectos.Trazo(bo, b.p, .035f, new Color(.9f, .85f, .6f, .8f)); } float l = b.arma == 1 ? 1.6f : b.arma == 2 ? 7 : 3.2f; if (b.arma == 6) { Efectos.Punto(b.p, .42f, new Color(.55f, .38f, .18f, 1)); if (Random.value < .3f) Efectos.Humo(b.p, Vector3.zero, .3f, new Color(.6f, .95f, .3f, .3f), .5f); } Efectos.Trazo(b.p - dir * l, b.p, b.arma == 3 ? .34f : .20f, col); Efectos.Trazo(b.p - dir * l * .5f, b.p, .08f, Color.white); }
+                else { if (b.arma == 5) { Vector3 bo = Boca(Juego.I.nave, b.izq); Efectos.Trazo(bo, b.p, .035f, new Color(.9f, .85f, .6f, .8f)); } float l = b.arma == 1 ? 1.6f : b.arma == 2 ? 7 : b.arma == 8 ? 16 : 3.2f; if (b.arma == 6) { Efectos.Punto(b.p, .42f, new Color(.55f, .38f, .18f, 1)); if (Random.value < .3f) Efectos.Humo(b.p, Vector3.zero, .3f, new Color(.6f, .95f, .3f, .3f), .5f); } Efectos.Trazo(b.p - dir * l, b.p, b.arma == 3 ? .34f : .20f, col); Efectos.Trazo(b.p - dir * l * .5f, b.p, .08f, Color.white); }
             }
             for (int i = rayos.Count - 1; i >= 0; i--)
             {

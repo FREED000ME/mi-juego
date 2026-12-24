@@ -59,7 +59,8 @@ namespace Chatarra
             Hacer("silbato", 1.8f, (t, k) => { lp = Mathf.Lerp(lp, N(), .3f); return (S(147, t) * .4f + S(220, t) * .3f + S(294.8f, t) * .2f + lp * .3f) * Mathf.Min(1, t * 8) * Mathf.Clamp01((1.8f - t) * 4); });
             Hacer("semilla", .32f, (t, k) => (S(190 + 900 * Mathf.Exp(-t * 30), t) * .5f + N() * .35f * Mathf.Exp(-t * 45)) * Mathf.Exp(-t * 11));
             Hacer("cerrojo", .42f, (t, k) => (S(520 + 700 * k, t) * .4f * (1 - k) + N() * .45f * Mathf.Exp(-t * 9) * Mathf.Min(1, t * 60)) * (1 - k));
-            Musica(); MusicaMar(); MusicaSelva(); MusicaCiudad();
+            Hacer("trueno", .5f, (t, k) => (N() * .7f * Mathf.Exp(-t * 14) + S(70 + 40 * Mathf.Exp(-t * 20), t) * .6f * Mathf.Exp(-t * 6)) * (1 - k));
+            Musica(); MusicaMar(); MusicaSelva(); MusicaCiudad(); MusicaTormenta();
 
             voces = new AudioSource[10];
             for (int i = 0; i < 10; i++) { voces[i] = go.AddComponent<AudioSource>(); voces[i].playOnAwake = false; }
@@ -160,7 +161,19 @@ namespace Chatarra
         {
             for (int i = 0; i < 6000; i++) { float t = i / (float)SR; d[(c0 + i) % d.Length] += Mathf.Sin(6.28318f * (45 * t + 60 * (1 - Mathf.Exp(-t * 30)) / 30 * 1)) * vol * Mathf.Exp(-t * 9); }
         }
-        public static void Tema(int mundo) { if (musica == null) return; var c = clips[mundo == 3 ? "musica_ciudad" : mundo == 2 ? "musica_selva" : mundo == 1 ? "musica_mar" : "musica"]; if (musica.clip == c) return; musica.clip = c; musica.Play(); }
+        /// <summary>Techo de Tormentas: colchones graves, truenos lejanos, gotas de marimba y la nana en la flauta, despacio.</summary>
+        static void MusicaTormenta()
+        {
+            float paso = 60 / 72f * .5f; int pasos = 96, total = (int)(pasos * paso * SR); var d = new float[total]; var az = new System.Random(9);
+            int[][] ac = { new[] { 38, 45, 50, 53 }, new[] { 34, 41, 46, 50 }, new[] { 36, 43, 48, 52 }, new[] { 33, 40, 45, 48 } };
+            for (int b = 0; b < 4; b++) { int c0 = (int)(b * 24 * paso * SR); foreach (int nt in ac[b]) Sinte(d, c0, Midi(nt), .07f, 24 * paso, 380); }
+            for (int p = 0; p < pasos; p++) { int c0 = (int)(p * paso * SR); if (az.NextDouble() < .28) Marimba(d, c0, Midi(ac[p / 24 % 4][az.Next(4)] + 24), .07f); }
+            for (int k = 0; k < 5; k++) { int c0 = (int)(az.NextDouble() * (total - SR * 3)); float lp = 0; for (int i = 0; i < SR * 3; i++) { float t = i / (float)SR; lp += (N() - lp) * .02f; d[c0 + i] += lp * 1.6f * Mathf.Exp(-t * 1.4f) * Mathf.Min(1, t * 20); } }
+            int[] tiempo = { 0, 8, 13, 16, 26 }, nota = { 62, 69, 67, 65, 60 }; float[] dur = { 7, 4.5f, 2.5f, 9, 12 };
+            for (int i = 0; i < 5; i++) Flauta(d, (int)((40 + tiempo[i]) * paso * SR), Midi(nota[i] + 12), .11f, dur[i] * paso);
+            float max = .01f; for (int i = 0; i < total; i++) max = Mathf.Max(max, Mathf.Abs(d[i])); for (int i = 0; i < total; i++) d[i] *= .8f / max; var clip = AudioClip.Create("musica_tormenta", total, 1, SR, false); clip.SetData(d, 0); clips["musica_tormenta"] = clip;
+        }
+        public static void Tema(int mundo) { if (musica == null) return; var c = clips[mundo == 4 ? "musica_tormenta" : mundo == 3 ? "musica_ciudad" : mundo == 2 ? "musica_selva" : mundo == 1 ? "musica_mar" : "musica"]; if (musica.clip == c) return; musica.clip = c; musica.Play(); }
         static void Cuerda(float[] d, int c0, float f, float vol, float apaga)
         {
             int n = Mathf.Max(2, (int)(SR / f)); var b = new float[n]; for (int i = 0; i < n; i++) b[i] = N();
