@@ -47,7 +47,7 @@ namespace Chatarra
                         case "nube_torre": ver = zona != 1; x = s * (zona == 0 ? R(36, 60) : R(55, 110)); y = -4; break;
                         case "yunque": ver = zona == 0 && !libre; giro = 0; x = i == 1 ? R(-6, 6) : (i == 0 ? -1 : 1) * R(14, 21); z = 35 + i * 60 + R(-8, 8); if (ver) t.obst.Add(new Vector4(x, z, 4.5f, 80)); break;
                         case "pared_ojo": s = i % 2 == 0 ? -1 : 1; ver = zona == 1; x = s * R(80, 95); z = 100; giro = s < 0 ? 0 : 180; y = -6; break;
-                        case "avion_lucero": ver = zona == 1 && !lucePuesto; if (ver) lucePuesto = true; x = -14; y = 18; z = 120; giro = 165; break;
+                        case "avion_lucero": ver = zona == 1 && !lucePuesto; if (ver) { lucePuesto = true; Debug.Log("[Forja3D] lucero: puesto en tramo z=" + t.z); } x = -14; y = 18; z = 120; giro = 165; break;
                         case "chorro_azul": ver = zona == 2 && !libre; giro = 0; x = i == 1 ? R(-5, 5) : (i == 0 ? -1 : 1) * R(13, 20); z = 35 + i * 60 + R(-8, 8); y = -3; if (ver) t.obst.Add(new Vector4(x, z, 3.2f, 80)); break;
                         case "duende_rojo":
                             ver = zona == 3; x = R(-50, 50); y = R(46, 64); giro = R(0, 360);
@@ -67,7 +67,7 @@ namespace Chatarra
                 tr.z -= d; tr.tr.localPosition = new Vector3(0, 0, tr.z);
                 var ag = tr.p["aguila_granizo"]; for (int i = 0; i < ag.Count; i++) { var a = ag[i]; if (!a.go.activeSelf) continue; var p = a.tr.localPosition; p.x += dt * (i % 2 == 0 ? 22 : -22); p.y += Mathf.Sin(r * 2 + i) * dt * 2; if (p.x > 110) p.x = -110; if (p.x < -110) p.x = 110; a.tr.localPosition = p; a.tr.localRotation = Quaternion.Euler(Mathf.Sin(r * 3 + i) * 8, i % 2 == 0 ? 90 : -90, Mathf.Sin(r * 4 + i) * 10); }
                 var el = tr.p["elfo_anillo"][0]; if (el.go.activeSelf) el.tr.localScale = Vector3.one * (.3f + Mathf.Repeat(r * .25f, 1) * 1.8f);
-                var lu = tr.p["avion_lucero"][0]; if (lu.go.activeSelf) { var lp = lu.tr.localPosition; lp.z += dt * 12; lp.y = 18 + Mathf.Sin(r * .8f) * .6f; lu.tr.localPosition = lp; lu.tr.localRotation = Quaternion.Euler(Mathf.Sin(r * .6f) * 3, 165, 6 + Mathf.Sin(r * .7f) * 4); }
+                var lu = tr.p["avion_lucero"][0]; if (lu.go.activeSelf) { var lp = lu.tr.localPosition; lp.z += dt * 12; lp.y = 18 + Mathf.Sin(r * .8f) * .6f; lu.tr.localPosition = lp; lu.tr.localRotation = Quaternion.Euler(Mathf.Sin(r * .6f) * 3, 165, 6 + Mathf.Sin(r * .7f) * 4); if (Mathf.Repeat(r, 2) < dt) Debug.Log("[Forja3D] lucero: mundo " + lu.tr.position + " activo " + lu.go.activeInHierarchy + " t=" + r); }
                 foreach (var du in tr.p["duende_rojo"]) if (du.go.activeSelf) du.tr.localRotation = Quaternion.Euler(0, r * 10, Mathf.Sin(r + du.tr.localPosition.x) * 4);
             }
             if (Juego.I == null || Juego.I.estado != Estado.Volando) return;
